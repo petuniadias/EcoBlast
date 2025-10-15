@@ -1,1 +1,1 @@
-# EcoBlast
+![Banner do Projeto](./images/banner.png)
