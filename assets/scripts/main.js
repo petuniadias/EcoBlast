@@ -14,6 +14,7 @@ planet.src = './assets/images/PLANET.svg';
 const sprite = new Image();
 sprite.src = './assets/images/PLANET_mov.svg';
 
+<<<<<<< HEAD
 const FW = 150, FH = 150, STEP = 160, OX = 16, OY = 20;
 let frames = 1, cur = 0;
 
@@ -48,3 +49,17 @@ sprite.onload = () => {
   }, 1000 / FPS);
   drawFrame();
 };
+=======
+planet.onload = () => {
+  ctx.drawImage(planet,     canvas.width / 2 - planet.width / 2,
+    canvas.height / 2 - planet.height / 2);
+};
+
+document.fonts.ready.then(() => {
+    ctx.font = "24px 'Press Start 2P'";
+    ctx.fillStyle = "white";
+    ctx.fillText("PLAY", canvas.width / 2, canvas.height / 2 - 35);
+    ctx.fillText("WARDROBE", canvas.width / 2, canvas.height / 2);
+    ctx.fillText("HELP", canvas.width / 2, canvas.height / 2 + 35);
+});
+>>>>>>> f5f5e1b (feat: adicionar titulos do menu)
