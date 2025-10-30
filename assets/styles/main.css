@@ -9,4 +9,5 @@ html, body {
 #myCanvas {
     background-image: url("../images/FLORESTA.svg");
     background-size: cover;
+    background-position: center;
 }
