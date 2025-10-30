@@ -1,11 +1,13 @@
 const canvas = document.getElementById('myCanvas');
 const ctx = canvas.getContext('2d');
 
+// Fazer com que o tamanho do canvas seja igual ao da janela
 function resize() {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
 }
 resize();
+
 window.addEventListener('resize', resize);
 
 /* SPRITE DO PLANETA */
@@ -13,49 +15,93 @@ window.addEventListener('resize', resize);
 const sprite = new Image();
 sprite.src = './assets/images/PLANET_mov.svg';
 
-const FW = 150, FH = 150, STEP = 160, OX = 16, OY = 20;
-let frames = 1, cur = 0;
+const planetW = 150, planetH = 150, // altura / largura do planeta
+STEP = 160, X = 16, Y = 20;
+let frames = 1, currentFrame = 0;
 
 const FPS = 3;
 
-// Função que redesenha o canvas: limpa e desenha o frame atual do sprite
+const items = ["PLAY", "WARDROBE", "HELP"];
+const menuItems = items.map((text, i) => ({
+  text,
+  x: 0,   // vai calcular depois
+  y: 0,
+  width: 0,
+  height: 40,
+  hovered: false
+}));
+
+
+// renderiza o MENU
 function drawFrame() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const dw = FW, dh = FH;
-  const dx = canvas.width / 2 - dw / 2; // top-left x para centrar o sprite
-  const dy = canvas.height / 2 - dh / 2; // top-left y para centrar o sprite
 
-  // Se o sprite já estiver carregado, recorta a frame correta do sprite sheet e desenha
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+
+    // espaçamento entre o planeta e os títulos
+  const spacing = 30;
+  let maxTextWidth = 0;
+  const totalWidth = planetW + spacing + maxTextWidth;
+  const startX = (canvas.width - totalWidth - planetW) / 2;
+
+  const planetX = startX;
+  const planetY = centerY - planetH / 2;
+
   if (sprite.complete && sprite.naturalHeight) {
-    const sx = OX, sy = OY + cur * STEP;
-    ctx.drawImage(sprite, sx, sy, FW, FH, dx, dy, dw, dh);
+    const sx = X, sy = Y + currentFrame * STEP;
+    ctx.drawImage(sprite, sx, sy, planetW, planetH, planetX, planetY, planetW, planetH);
   } else if (planet.complete) {
-    // fallback: se o sprite não estiver pronto, desenha a imagem estática centrada
     ctx.drawImage(planet, canvas.width / 2 - planet.width / 2, canvas.height / 2 - planet.height / 2);
   }
 
-    /* TÍTULOS DO MENU */
+  /* TÍTULOS DO MENU */
 
-  document.fonts.ready.then(() => {
-      ctx.font = "24px 'Press Start 2P'";
-      ctx.fillStyle = "white";
-      ctx.fillText("PLAY", canvas.width / 2, canvas.height / 2 - 35);
-      ctx.fillText("WARDROBE", canvas.width / 2, canvas.height / 2);
-      ctx.fillText("HELP", canvas.width / 2, canvas.height / 2 + 35);
+    // espaçamento entre os títulos
+
+  const lineHeight = 50;
+  
+  const menuX = centerX + spacing;
+  const menuY = centerY - 50;
+
+  ctx.font = "24px 'Press Start 2P'";
+  ctx.fillStyle = "white";
+  ctx.textBaseline = "middle";
+
+  menuItems.forEach((item, i) => {
+    item.x = menuX;
+    item.y = menuY + i * lineHeight - lineHeight/2;
+    item.width = ctx.measureText(item.text).width;
+
+    ctx.font = item.hovered ? "36px 'Press Start 2P'" : "24px 'Press Start 2P'";
+    ctx.fillText(item.text, item.x, item.y + lineHeight/2);
   });
+
 }
 
-// Depois que o sprite carrega, computamos o número de frames e começamos o loop de animação
 sprite.onload = () => {
-  // calcula quantos frames cabem verticalmente no sprite sheet, com base no OY e STEP
-  frames = Math.max(1, Math.floor((sprite.naturalHeight - OY) / STEP));
+  frames = Math.max(1, Math.floor((sprite.naturalHeight - Y) / STEP));
 
-  // setInterval para alternar frames e redesenhar a cada (1000 / FPS) ms
   setInterval(() => {
-    cur = (cur + 1) % frames;
+    currentFrame = (currentFrame + 1) % frames;
     drawFrame();
   }, 1000 / FPS);
 
   drawFrame();
 };
 
+canvas.addEventListener('mousemove', (e) => {
+  const mouseX = e.clientX;
+  const mouseY = e.clientY;
+
+    menuItems.forEach(item => {
+    if (mouseX >= item.x && mouseX <= item.x + item.width &&
+        mouseY >= item.y && mouseY <= item.y + item.height) {
+      item.hovered = true;
+    } else {
+      item.hovered = false;
+    }
+
+  });
+  drawFrame();
+});
