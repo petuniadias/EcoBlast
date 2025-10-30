@@ -90,18 +90,41 @@ sprite.onload = () => {
   drawFrame();
 };
 
-canvas.addEventListener('mousemove', (e) => {
+canvas.addEventListener('mousemove', e => {
   const mouseX = e.clientX;
   const mouseY = e.clientY;
 
-    menuItems.forEach(item => {
+
+  let hovering = false;
+
+  menuItems.forEach(item => {
     if (mouseX >= item.x && mouseX <= item.x + item.width &&
         mouseY >= item.y && mouseY <= item.y + item.height) {
       item.hovered = true;
+      hovering = true;
     } else {
       item.hovered = false;
     }
-
   });
+
+  // Muda o cursor do canvas
+  canvas.style.cursor = hovering ? 'pointer' : 'default';
+  
   drawFrame();
+});
+
+
+// redirecionar para as outras páginas
+canvas.addEventListener('click', e => {
+  const mouseX = e.clientX;
+  const mouseY = e.clientY;
+
+  menuItems.forEach(item => {
+    // aqui item existe
+    if (mouseX >= item.x && mouseX <= item.x + item.width &&
+        mouseY >= item.y && mouseY <= item.y + item.height) {
+      window.location.href = "./pages/" + item.text.toLowerCase() + ".html";
+    }
+  });
+
 });
