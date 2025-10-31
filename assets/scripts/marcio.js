@@ -10,7 +10,8 @@ export class Marcio {
 
         // inicialmente fica parado
         this.currentAction = "idle";
-        this.speed = 5;
+
+        this.speed = 3;
 
         this.loaded = false;
         
@@ -55,36 +56,38 @@ export class Marcio {
 
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
+        let moving = false;
+
         if (this.keys["s"]) {
             this.currentAction = "walk";
             this.currentFrame = 0;
             this.y += this.speed;
-        } else {
-            this.currentAction = "idle";
         }
 
         if (this.keys["a"]) {
             this.currentAction = "walk";
             this.currentFrame = 3;
             this.x -= this.speed;
-        } else {
-            this.currentAction = "idle";
+            moving = true;
         }
 
         if (this.keys["w"]) {
             this.currentAction = "walk";
             this.currentFrame = 4;
             this.y -= this.speed;
-        } else {
-            this.currentAction = "idle";
+            moving = true;
         }
 
         if (this.keys["d"]) {
             this.currentAction = "walk";
             this.currentFrame = 5;
             this.x += this.speed;
-        } else {
+            moving = true;
+        }
+
+        if (!moving) {
             this.currentAction = "idle";
+            this.currentFrame = 0;
         }
 
         this.draw();
