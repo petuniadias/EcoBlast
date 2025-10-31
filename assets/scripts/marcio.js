@@ -8,6 +8,9 @@ export class Marcio {
         this.image.src = '../assets/images/MÁRCIO A FAZER OS MOVES.svg';
         this.y = 250;
 
+        this.active = true;
+        this.animationId = null;
+
         // inicialmente fica parado
         this.currentAction = "idle";
 
@@ -39,7 +42,7 @@ export class Marcio {
     }
 
     draw() {
-        if (!this.image.complete) return;
+        if (!this.loaded || !this.active) return;
 
         // recortar imagem
         const sx = 0;
@@ -54,7 +57,7 @@ export class Marcio {
     }
 
     animate() {
-        if (!this.image.complete) return;
+        if (!this.active) return;
 
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
@@ -95,7 +98,12 @@ export class Marcio {
 
         this.draw();
 
-        requestAnimationFrame(() => this.animate());
+        this.animationId = requestAnimationFrame(() => this.animate());
+    }
+
+    stop() {
+        this.active = false;
+        if (this.animationId) cancelAnimationFrame(this.animationId);
     }
 
 }
