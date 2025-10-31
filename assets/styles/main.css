@@ -11,3 +11,35 @@ html, body {
     background-size: cover;
     background-position: center;
 }
+
+/* ECOPONTOS */
+
+#ecopontos {
+  position: absolute;
+  top: 150px;
+  left: -100px;
+  cursor: pointer;
+  z-index: 2;
+}
+
+@keyframes bounceRight {
+  0% {
+    left: -100px;
+  }
+  30% {
+    left: -70px;
+  }
+  50% {
+    left: -80px;
+  }
+  70% {
+    left: -75px;
+  }
+  100% {
+    left: -70px;
+  }
+}
+
+#ecopontos:hover {
+  animation: bounceRight 0.5s cubic-bezier(0.7, -0.2, 0.1, 1.5) forwards;
+}

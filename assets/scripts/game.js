@@ -5,4 +5,3 @@ import { canvas, ctx } from './main.js';
 const marcio = new Marcio(ctx, canvas);
 
 /* INVENTORY */
-
