@@ -8,6 +8,10 @@ export class Marcio {
         this.image.src = '../assets/images/MÁRCIO A FAZER OS MOVES.svg';
         this.y = 250;
 
+        // inicialmente fica parado
+        this.currentAction = "idle";
+        this.speed = 5;
+
         this.loaded = false;
         
         this.frameCount = 6;
@@ -31,7 +35,6 @@ export class Marcio {
             this.animate();
         }
 
-
     }
 
     draw() {
@@ -52,10 +55,37 @@ export class Marcio {
 
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-        if (this.keys["w"]) this.currentFrame = 0;
-        if (this.keys["a"]) this.currentFrame = 3;
-        if (this.keys["s"]) this.currentFrame = 4;
-        if (this.keys["d"]) this.currentFrame = 5;
+        if (this.keys["s"]) {
+            this.currentAction = "walk";
+            this.currentFrame = 0;
+            this.y += this.speed;
+        } else {
+            this.currentAction = "idle";
+        }
+
+        if (this.keys["a"]) {
+            this.currentAction = "walk";
+            this.currentFrame = 3;
+            this.x -= this.speed;
+        } else {
+            this.currentAction = "idle";
+        }
+
+        if (this.keys["w"]) {
+            this.currentAction = "walk";
+            this.currentFrame = 4;
+            this.y -= this.speed;
+        } else {
+            this.currentAction = "idle";
+        }
+
+        if (this.keys["d"]) {
+            this.currentAction = "walk";
+            this.currentFrame = 5;
+            this.x += this.speed;
+        } else {
+            this.currentAction = "idle";
+        }
 
         this.draw();
 
