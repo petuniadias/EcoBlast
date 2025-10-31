@@ -6,39 +6,60 @@ export class Marcio {
         this.canvas = canvas;
         this.image = new Image()
         this.image.src = '../assets/images/MÁRCIO A FAZER OS MOVES.svg';
-        this.x = canvas.width / 2 - this.image.width / 2;
         this.y = 250;
-        this.W = this.image.width;
-        this.H = this.image.height;
 
         this.loaded = false;
         
         this.frameCount = 6;
         this.currentFrame = 0;
 
+        this.keys = {};
+
+        window.addEventListener("keydown", (e) => { this.keys[e.key] = true; });
+        window.addEventListener("keyup", (e) => { this.keys[e.key] = false; });
+
         this.image.onload = () => {
+
+            this.W = this.image.width;
+            this.H = this.image.height;
+            this.x = canvas.width / 2 - this.image.width / 2;
+            this.frameH = this.H / this.frameCount;
             
             this.loaded = true;
             this.draw();
+
+            this.animate();
         }
+
+
     }
 
     draw() {
-
-        const frameH = this.H / this.frameCount;
+        if (!this.image.complete) return;
 
         // recortar imagem
         const sx = 0;
-        const sy = this.currentFrame * frameH;
+        const sy = Math.floor(this.currentFrame * this.frameH);
         const sw = this.W;
         const sh = this.H / this.frameCount;
 
         if (!this.loaded) return; // garante que a imagem está carregada
-        this.ctx.drawImage(this.image, sx, sy, sw, sh, this.x, this.y, this.W, frameH); // desenha no canvas
+        this.ctx.drawImage(this.image, sx, sy, sw, sh, this.x, this.y, this.W, this.frameH); // desenha no canvas
     }
 
     animate() {
+        if (!this.image.complete) return;
 
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        if (this.keys["w"]) this.currentFrame = 0;
+        if (this.keys["a"]) this.currentFrame = 3;
+        if (this.keys["s"]) this.currentFrame = 4;
+        if (this.keys["d"]) this.currentFrame = 5;
+
+        this.draw();
+
+        requestAnimationFrame(() => this.animate());
     }
 
 }
