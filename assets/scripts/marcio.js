@@ -62,6 +62,7 @@ export class Marcio {
             this.currentAction = "walk";
             this.currentFrame = 0;
             this.y += this.speed;
+            moving = true;
         }
 
         if (this.keys["a"]) {
