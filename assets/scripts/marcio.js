@@ -25,9 +25,9 @@ export class Marcio {
 
         this.image.onload = () => {
 
-            this.W = this.image.width;
-            this.H = this.image.height;
-            this.x = canvas.width / 2 - this.image.width / 2;
+            this.W = this.image.width - 20;
+            this.H = this.image.height + 10;
+            this.x = canvas.width / 2 - this.W / 2;
             this.frameH = this.H / this.frameCount;
             
             this.loaded = true;
@@ -45,9 +45,11 @@ export class Marcio {
         const sx = 0;
         const sy = Math.floor(this.currentFrame * this.frameH);
         const sw = this.W;
-        const sh = this.H / this.frameCount;
+        const sh = this.frameH;
 
         if (!this.loaded) return; // garante que a imagem está carregada
+        // this.ctx.strokeStyle = "red";
+        // this.ctx.strokeRect(this.x, this.y, this.W, this.frameH);
         this.ctx.drawImage(this.image, sx, sy, sw, sh, this.x, this.y, this.W, this.frameH); // desenha no canvas
     }
 
@@ -85,6 +87,10 @@ export class Marcio {
             this.x += this.speed;
             moving = true;
         }
+
+        // impede que saia da tela
+        this.x = Math.max(0, Math.min(this.x, this.canvas.width - this.W));
+        this.y = Math.max(0, Math.min(this.y, this.canvas.height - this.frameH));
 
         if (!moving) {
             this.currentAction = "idle";
