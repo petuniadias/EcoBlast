@@ -1,3 +1,5 @@
+import { canvas, ctx } from './main.js';
+
 /* SPRITE DO PLANETA */
 
 const sprite = new Image();
@@ -81,7 +83,6 @@ sprite.onload = () => {
 canvas.addEventListener('mousemove', e => {
   const mouseX = e.clientX;
   const mouseY = e.clientY;
-
 
   let hovering = false;
 

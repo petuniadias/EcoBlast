@@ -1,5 +1,5 @@
-const canvas = document.getElementById('myCanvas');
-const ctx = canvas.getContext('2d');
+export const canvas = document.getElementById('myCanvas');
+export const ctx = canvas.getContext('2d');
 
 // Fazer com que o tamanho do canvas seja igual ao da janela
 function resize() {
@@ -9,4 +9,3 @@ function resize() {
 resize();
 
 window.addEventListener('resize', resize);
-
