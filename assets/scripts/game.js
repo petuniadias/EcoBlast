@@ -42,10 +42,6 @@ function showEcopontos() {
     canvas.style.backgroundImage = "none";
     canvas.style.backgroundColor = "#222E89";
 
-    if(marcio) {
-        marcio.stop();
-    }
-
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
@@ -60,7 +56,7 @@ ecopontos.addEventListener('click', () => {
 const trashes = [
     {   
         name: "saco plástico",
-        x: 500,
+        x: 200,
         y: 100,
         bin: "yellow",
         image: "/assets/images/lixo/SACO PLÁSTICO.svg"
@@ -68,7 +64,7 @@ const trashes = [
     { 
         name: "garrafa de vinho",
         x: 500, 
-        y: 300,
+        y: 100,
         bin: "green",
         image: '../assets/images/lixo/GARRAFA DE VINHO.svg' 
     }
@@ -77,6 +73,9 @@ const trashes = [
 function drawTrash() {
     trashes.forEach(trash => {
         if (!trash.img) {
+            const inInventory = inventario.includes(trash);
+            if (inInventory) return;
+            
             trash.img = new Image();
             trash.img.src = trash.image;
 
@@ -93,8 +92,18 @@ function drawTrash() {
 
 /* INVENTORY */
 
-const inventarioImg = document.getElementById('inventory');
+// const inventarioImg = document.getElementById('inventory');
 const slotsBox = document.querySelectorAll('.slots');
+
+function drawInventory() {
+    const inventory = new Image();
+    inventory.src = "../assets/images/INVENTORY.svg";
+
+    if (inventory.complete) {
+        ctx.drawImage(inventory, canvas.width / 2-inventory.width/2, canvas.height - 200);
+    }
+
+}
 
 const inventario = [];
 
@@ -104,8 +113,6 @@ function addItem() {
         const mouseY = e.clientY;
 
         trashes.forEach((trash, index) => {
-            const trashW = 50;
-            const trashH = 50;
 
             if (
                 mouseX >= trash.x &&
@@ -115,11 +122,10 @@ function addItem() {
             ) {
                 inventario.push(trash);
                 console.log("Apanhou o lixo:", trash.name);
+                // trash.display = "none";
             }
         });
     });
-
-
 }
 
 addItem();
@@ -137,6 +143,7 @@ function removeItem() {
 console.log(inventario)
 
 /* SLOTS */
+
 let startX = 9;
 const offsetX = 110;
 
@@ -144,12 +151,45 @@ slotsBox.forEach((slot, index) => {
     slot.style.left = startX + offsetX * index + 'px';
 });
 
+/* TRASH BINS */
+
+function drawBin() {
+    /* GREEN RECYCLING BIN */
+    const greenBin = new Image();
+    greenBin.src = "../assets/images/ecopontos/ECOPONTO VERDE.svg";
+
+    if (greenBin.complete) {
+        ctx.drawImage(greenBin, canvas.width / 2 - greenBin.width / 2 - 300, canvas.height / 2 - greenBin.height / 2);
+    }
+
+    /* YELLOW RECYCLING BIN */
+
+    const yellowBin = new Image();
+    yellowBin.src = "../assets/images/ecopontos/ECOPONTO AMARELO.svg";
+
+    if (yellowBin.complete) {
+        ctx.drawImage(yellowBin, canvas.width / 2 - yellowBin.width / 2, canvas.height / 2 - yellowBin.height / 2);
+    }
+
+    /* BLUE RECYCLING BIN */
+    const blueBin = new Image();
+    blueBin.src = "../assets/images/ecopontos/ECOPONTO AZUL.svg";
+
+    if (blueBin.complete) {
+        ctx.drawImage(blueBin, canvas.width / 2 - blueBin.width / 2 + 300, canvas.height / 2 - blueBin.height / 2);
+    }
+}
+
 function render() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     if(currentScene === "main") {
         drawTrash();
         marcio.draw();
+        drawInventory();
+    } else {
+        drawInventory();
+        drawBin();
     }
 
     requestAnimationFrame(render);
