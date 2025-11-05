@@ -12,6 +12,27 @@ html, body {
     background-position: center;
 }
 
+/* MENU BUTTON */
+.button {
+  position: absolute;
+  font-family: "Press Start 2P";
+  color: white;
+  top: 30px;
+  left: 40px;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+#menuBtn {
+  display: block;
+}
+
+#exitBtn {
+  display: none;
+  align-items: center;
+  gap: 20px; 
+}
+
 /* ECOPONTOS */
 
 #ecopontos {
