@@ -98,9 +98,4 @@ export class Marcio {
     }
 
   }
-
-  // stop() {
-  //     this.active = false;
-  //     if (this.animationId) cancelAnimationFrame(this.animationId);
-  // }
 }
