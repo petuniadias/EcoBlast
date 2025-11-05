@@ -43,3 +43,22 @@ html, body {
 #ecopontos:hover {
   animation: bounceRight 0.5s cubic-bezier(0.7, -0.2, 0.1, 1.5) forwards;
 }
+
+/* INVENTÁRIO */
+
+#inventory {
+  position: absolute;
+  z-index: 2;
+  bottom: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.slots {
+  position: absolute;
+  width: 97px;
+  height: 97px;
+  border: 2px solid red;
+  top: 30px;
+  left: 9px;
+}

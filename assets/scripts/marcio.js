@@ -65,22 +65,22 @@ export class Marcio {
 
 
         // else if para nao mover diagonalmente
-        if (this.keys["s"]) {
+        if (this.keys["s"] || this.keys["ArrowDown"]) {
             this.currentAction = "walk";
             this.currentFrame = 0;
             this.y += this.speed;
             moving = true;
-        } else if (this.keys["a"]) {
+        } else if (this.keys["a"] || this.keys["ArrowLeft"]) {
             this.currentAction = "walk";
             this.currentFrame = 3;
             this.x -= this.speed;
             moving = true;
-        } else if (this.keys["w"]) {
+        } else if (this.keys["w"] || this.keys["ArrowUp"]) {
             this.currentAction = "walk";
             this.currentFrame = 4;
             this.y -= this.speed;
             moving = true;
-        } else if (this.keys["d"]) {
+        } else if (this.keys["d"] || this.keys["ArrowRight"]) {
             this.currentAction = "walk";
             this.currentFrame = 5;
             this.x += this.speed;

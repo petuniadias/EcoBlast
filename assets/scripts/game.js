@@ -18,13 +18,22 @@ function showEcopontos() {
 
     marcio.stop();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
 }
 
 /* CREATE MARCIO */
 const marcio = new Marcio(ctx, canvas);
 
 /* INVENTORY */
+const inventario = document.getElementById('inventory');
+const slotsBox = document.querySelectorAll('.slots');
+
+/* SLOTS */
+let startX = 9;
+const offsetX = 110;
+
+slotsBox.forEach((slot, index) => {
+    slot.style.left = startX + offsetX * index + 'px';
+});
 
 /* ECOPONTOS */
 const ecopontos = document.getElementById('ecopontos');
