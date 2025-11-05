@@ -73,19 +73,20 @@ const trashes = [
 function drawTrash() {
     trashes.forEach(trash => {
         if (!trash.img) {
-            const inInventory = inventario.includes(trash);
-            if (inInventory) return;
-            
             trash.img = new Image();
             trash.img.src = trash.image;
 
             trash.img.onload = () => {
                 trash.width = trash.img.width;
                 trash.height = trash.img.height;
-                ctx.drawImage(trash.img, trash.x, trash.y, trash.width, trash.height);
+                if (!inventario.includes(trash)) {
+                    ctx.drawImage(trash.img, trash.x, trash.y, trash.width, trash.height);
+                }
             }
         } else if (trash.img.complete) {
-            ctx.drawImage(trash.img, trash.x, trash.y);
+            if(!inventario.includes(trash)) {
+                ctx.drawImage(trash.img, trash.x, trash.y);
+            }
         }
     });
 }
@@ -99,10 +100,55 @@ function drawInventory() {
     const inventory = new Image();
     inventory.src = "../assets/images/INVENTORY.svg";
 
-    if (inventory.complete) {
+    inventory.onload = () => {
         ctx.drawImage(inventory, canvas.width / 2-inventory.width/2, canvas.height - 200);
+        inventario.forEach((trash, index) => {
+            if( trash.img && trash.img.complete && slots[index]) {
+                const slot = slots[index];
+                const tSize = 88
+                // desenha o lixo dentro do slot
+                ctx.drawImage(
+                    trash.img,
+                    slot.x - tSize / 2,
+                    slot.y - tSize / 2,
+                    tSize,
+                    tSize
+                );
+
+            }
+        });
     }
 
+    if (inventory.complete) {
+        inventory.onload();
+    }
+}
+
+/* TESTE */
+
+function drawDebug() {
+    // desenhar limites dos trashes (lixos)
+    trashes.forEach(trash => {
+        if (!inventario.includes(trash) && trash.width && trash.height) {
+            ctx.strokeStyle = 'red';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(trash.x, trash.y, trash.width, trash.height);
+        }
+    });
+
+    // desenhar limites dos slots
+    slots.forEach((slot, index) => {
+        ctx.strokeStyle = 'lime';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(slot.x - 30, slot.y);
+        ctx.lineTo(slot.x + 30, slot.y);
+        ctx.stroke();
+
+        ctx.font = '14px Inter';
+        ctx.fillStyle = 'white';
+        ctx.fillText(`Slot ${index+1}`, slot.x - 25, slot.y - 10);
+    });
 }
 
 const inventario = [];
@@ -118,37 +164,77 @@ function addItem() {
                 mouseX >= trash.x &&
                 mouseX <= trash.x + trash.width &&
                 mouseY >= trash.y &&
-                mouseY <= trash.y + trash.height
+                mouseY <= trash.y + trash.height &&
+                currentScene !== "ecopontos"
             ) {
                 inventario.push(trash);
                 console.log("Apanhou o lixo:", trash.name);
-                // trash.display = "none";
             }
         });
+    });
+}
+
+
+function removeItem() {
+    canvas.addEventListener('click', (e) => {
+        const mouseX = e.clientX;
+        const mouseY = e.clientY;
+
+        inventario.forEach((trash, index) => {
+            const slot = slots[index];
+            const tSize = 88;
+
+            if (
+                mouseX >= slot.x - tSize/2 &&
+                mouseX <= slot.x + tSize/2 &&
+                mouseY >= slot.y - tSize/2 &&
+                mouseY <= slot.y + tSize/2
+            ) {
+
+                // põe lixo novamente no mapa
+                trash.x = Math.random() * canvas.width;
+                trash.y = Math.random() * canvas.height;
+                
+                inventario.splice(index, 1);
+            }
+        });
+
+
     });
 }
 
 addItem();
-
-function removeItem() {
-    trashes.forEach((trash, index) => {
-        trash.addEventListener('click', () => {
-            if(index > -1) {
-                inventario.splice(index, 1);
-            }
-        });
-    });
-}
+removeItem();
 
 console.log(inventario)
 
 /* SLOTS */
+function createSlots() {
+    const numSlots = 9;
+    const slotSpacing = 110;
+    const slotY = canvas.height - 120;
 
-let startX = 9;
-const offsetX = 110;
+    const totalWidth = (numSlots - 1) * slotSpacing;
+    const startX = (canvas.width / 2) - (totalWidth / 2);
 
-slotsBox.forEach((slot, index) => {
-    slot.style.left = startX + offsetX * index + 'px';
+    const slots = [];
+
+    for (let i = 0; i < numSlots; i++) {
+        slots.push({
+            x: startX + i * slotSpacing,
+            y: slotY
+        });
+    }
+
+    return slots;
+}
+
+let slots = createSlots();
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    slots = createSlots();
 });
 
 /* TRASH BINS */
@@ -191,6 +277,8 @@ function render() {
         drawInventory();
         drawBin();
     }
+
+    drawDebug();
 
     requestAnimationFrame(render);
 }
