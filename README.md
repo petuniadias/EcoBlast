@@ -15,7 +15,7 @@
 
 ## 🎯 Main Objectives
 
-To raise awareness about the importance of recycling and encourage sustainable habits through an **interactive** and **educational experience.
+To raise awareness about the importance of recycling and encourage sustainable habits through an **interactive** and **educational experience**.
 
 The goal is to promote recycling in a **palyful and engaging** way, challenging the user to collect and correctly recycle waste before time runs out — representing the risk of our planet "dying".
 Through this dynamic, the project aims to **increase environmental awareness**, **promote eco-friendly behavior** and **highlight the imporantance of recycling**.
