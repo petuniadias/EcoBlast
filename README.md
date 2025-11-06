@@ -1,5 +1,7 @@
 ![Project Banner](/assets/images/GITHUB%20README%20banner.png)
 
+# EcoDash — Save the Planet
+
 ## 🏁 Game Title
 
 **EcoDash**
