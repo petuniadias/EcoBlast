@@ -1,7 +1,6 @@
 ![Project Banner](/assets/images/GITHUB%20README%20banner.png)
 
 ## 🏁 Game Title
----
 
 **EcoDash**
 
@@ -13,7 +12,6 @@
 
 
 ## 🎯 Main Objectives
----
 
 To raise awareness about the importance of recycling and encourage sustainable habits through an **interactive** and **educational experience.
 
@@ -22,7 +20,6 @@ Through this dynamic, the project aims to **increase environmental awareness**, 
 
 
 ## 🎨 Graphic Elements
----
  
 Main visual components and their interactions:
 
@@ -39,7 +36,6 @@ Main visual components and their interactions:
 
 
 ## 🕹️ User Interactions
----
 
 #### Character movement
 - **W, A, S, D**
@@ -57,7 +53,6 @@ ou
 
 
 ## 🧠 ML5.js Integration
----
 
 - When collecting trash, the user points their finger.  
 - When winning the game, the character performs a **victory dance** when **body movement** is detected.
