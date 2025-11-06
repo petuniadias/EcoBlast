@@ -1,5 +1,17 @@
+// ========================================
+// 🎮 CONFIGURAÇÕES GERAIS
+// ========================================
+
+const trashSize = 88; // tamanho do lixo
+let currentScene = "main"; // cena princiapal
+
+// ========================================
+// 🧍‍♂️ PERSONAGEM (MÁRCIO)
+// ========================================
+
 import { Marcio } from './marcio.js';
 import { canvas, ctx } from './main.js';
+let marcio = new Marcio(ctx, canvas); // intancia o márcio
 
 /* MENU BTN */
 const menuBtn = document.querySelector('#menuBtn');
@@ -15,11 +27,9 @@ exitBtn.addEventListener('click', () => {
     showMain();
 });
 
-/* CENAS */
-let currentScene = "main";
-
-/* CREATE MARCIO */
-let marcio = new Marcio(ctx, canvas);
+// ========================================
+// 🖼️ CENAS
+// ========================================
 
 function showMain() {
     currentScene = "main";
@@ -46,13 +56,17 @@ function showEcopontos() {
 }
 
 /* ECOPONTOS */
+
 const ecopontos = document.getElementById('ecopontos');
 
 ecopontos.addEventListener('click', () => {
     showEcopontos();
 });
 
-/* LIXOS */
+// ========================================
+// 🗑️ LIXO
+// ========================================
+
 const trashes = [
     {   
         name: "saco plástico",
@@ -100,15 +114,15 @@ function drawTrash() {
             trash.img.onload = () => {
                 trash.width = trash.img.width;
                 trash.height = trash.img.height;
-                if (!inventario.includes(trash)) {
+                if (!inventoryItems.includes(trash)) {
                     ctx.drawImage(trash.img, trash.x, trash.y, trash.width, trash.height);
                 }
             }
         } else if (trash.img.complete) {
-            if(!inventario.includes(trash)) {
+            if(!inventoryItems.includes(trash)) {
                 ctx.drawImage(trash.img, trash.x, trash.y);
 
-                if (hoveringTrash === trash) {
+                if (hoverTrash === trash) {
                     ctx.strokeStyle = "red";
                     ctx.lineWidth = 3;
                     ctx.strokeRect(trash.x, trash.y, trash.width, trash.height);
@@ -118,83 +132,6 @@ function drawTrash() {
     });
 }
 
-/* INVENTORY */
-const inventory = new Image();
-inventory.src = "../assets/images/INVENTORY.svg";
-
-function drawInventory() {
-
-    inventory.onload = () => {
-        ctx.drawImage(inventory, canvas.width / 2-inventory.width/2, canvas.height - 200);
-        inventario.forEach((trash, index) => {
-            if( trash.img && trash.img.complete && slots[index]) {
-                const slot = slots[index];
-                const tSize = 88
-                // desenha o lixo dentro do slot
-                ctx.drawImage(
-                    trash.img,
-                    slot.x - tSize / 2,
-                    slot.y - tSize / 2,
-                    tSize,
-                    tSize
-                );
-
-            }
-        });
-    }
-
-    if (inventory.complete) {
-        inventory.onload();
-    }
-}
-
-const inventario = [];
-
-canvas.addEventListener("click", (e) => {
-    if (currentScene === "ecopontos") return;
-
-    const mouseX = e.clientX;
-    const mouseY = e.clientY;
-
-    inventario.forEach((trash, index) => {
-        const slot = slots[index];
-        const tSize = 88;
-        if (
-            mouseX >= slot.x - tSize/2 &&
-            mouseX <= slot.x + tSize/2 &&
-            mouseY >= slot.y - tSize/2 &&
-            mouseY <= slot.y + tSize/2
-        ) {
-            trash.x = Math.random() * (canvas.width - trash.width);
-            trash.y = Math.random() * (canvas.height - trash.height);
-            inventario.splice(index, 1);
-            console.log("Devolveu o lixo:", trash.name);
-        }
-    });
-});
-
-window.addEventListener("keydown", (e) => {
-    if (e.key.toLowerCase() === "e" && hoveringTrash) {
-        inventario.push(hoveringTrash);
-        console.log("Apanhou o lixo:", hoveringTrash.name);
-        hoveringTrash = null;
-    }
-});
-
-let hoveringTrash = null;
-function updateHover() {
-    hoveringTrash = null
-
-    // verifica colisão com todos os trashes
-    trashes.forEach((trash, index) => {
-        if (!inventario.includes(trash) && checkCollision(marcio, trash, 50)) {
-            hoveringTrash = trash;
-        }
-    });
-
-}
-
-console.log(inventario)
 
 /* COLLISION */
 
@@ -207,8 +144,81 @@ function checkCollision(player, trash, padding = 50) {
     );
 }
 
+// ========================================
+// 📦 INVENTÁRIO
+// ========================================
 
+const inventory = new Image();
+inventory.src = "../assets/images/INVENTORY.svg";
 
+function drawInventory() {
+    if (!inventory.complete) return;
+
+    ctx.drawImage(inventory, canvas.width / 2-inventory.width/2, canvas.height - 200);
+    
+    inventoryItems.forEach((trash, index) => {
+        const slot = slots[index];
+        if( trash.img && trash.img.complete && slot) {
+            
+            // desenha o lixo dentro do slot
+            ctx.drawImage(
+                trash.img,
+                slot.x - trashSize / 2,
+                slot.y - trashSize / 2,
+                trashSize,
+                trashSize
+            );
+
+        }
+    });
+}
+
+const inventoryItems = [];
+
+canvas.addEventListener("click", (e) => {
+    if (currentScene === "ecopontos") return;
+
+    const mouseX = e.clientX;
+    const mouseY = e.clientY;
+
+    inventoryItems.forEach((trash, index) => {
+        const slot = slots[index];
+        if (
+            mouseX >= slot.x - trashSize/2 &&
+            mouseX <= slot.x + trashSize/2 &&
+            mouseY >= slot.y - trashSize/2 &&
+            mouseY <= slot.y + trashSize/2
+        ) {
+            trash.x = Math.random() * (canvas.width - trash.width);
+            trash.y = Math.random() * (canvas.height - trash.height);
+            inventoryItems.splice(index, 1);
+            console.log("Devolveu o lixo:", trash.name);
+        }
+    });
+});
+
+window.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() === "e" && hoverTrash) {
+        inventoryItems.push(hoverTrash);
+        console.log("Apanhou o lixo:", hoverTrash.name);
+        hoverTrash = null;
+    }
+});
+
+let hoverTrash = null;
+function updateHover() {
+    hoverTrash = null
+
+    // verifica colisão com todos os trashes
+    trashes.forEach((trash, index) => {
+        if (!inventoryItems.includes(trash) && checkCollision(marcio, trash, 50)) {
+            hoverTrash = trash;
+        }
+    });
+
+}
+
+console.log(inventoryItems)
 
 /* SLOTS */
 function createSlots() {
@@ -239,34 +249,155 @@ window.addEventListener('resize', () => {
     slots = createSlots();
 });
 
-/* TRASH BINS */
+
+
+// ========================================
+// 🚮 ECOPONTOS
+// ========================================
+
+const bins = [
+    {
+        bin: "green",
+        image: "../assets/images/ecopontos/ECOPONTO VERDE.svg",
+        x: - 300,
+        y: canvas.height / 2,
+        img: null
+    },
+    {
+        bin: "yellow",
+        image: "../assets/images/ecopontos/ECOPONTO AMARELO.svg",
+        x: 0,
+        y: canvas.height / 2,
+        img: null
+    },
+    {
+        bin: "blue",
+        image: "../assets/images/ecopontos/ECOPONTO AZUL.svg",
+        x: 300,
+        y: canvas.height / 2,
+        img: null
+    }
+
+];
 
 function drawBin() {
-    /* GREEN RECYCLING BIN */
-    const greenBin = new Image();
-    greenBin.src = "../assets/images/ecopontos/ECOPONTO VERDE.svg";
+    bins.forEach(bin => {
+        if(!bin.img) {
+            bin.img = new Image();
+            bin.img.src = bin.image;
+            bin.img.onload = () => {
+                bin.width = bin.img.width;
+                bin.height = bin.img.height;
+                ctx.drawImage(bin.img, canvas.width / 2 + bin.x - bin.width / 2, bin.y - bin.height / 2);
+            };
+        } else if (bin.img.complete) {
+            ctx.drawImage(bin.img, canvas.width / 2 + bin.x - bin.width / 2, bin.y - bin.height / 2);
+        }
+    });
 
-    if (greenBin.complete) {
-        ctx.drawImage(greenBin, canvas.width / 2 - greenBin.width / 2 - 300, canvas.height / 2 - greenBin.height / 2);
+}
+
+/* DRAG & DROP */
+let dragItem = null;
+let draggingIndex = null;
+let offsetX = 0;
+let offsetY = 0;
+
+canvas.addEventListener('mousedown', (e) => {
+    if (currentScene !== "ecopontos") return;
+
+    const mouseX = e.clientX;
+    const mouseY = e.clientY;
+
+    // verifica se clicou num lixo do inventário
+    inventoryItems.forEach((trash, index) => {
+        const slot = slots[index];
+        if (
+            mouseX >= slot.x - trashSize / 2 &&
+            mouseX <= slot.x + trashSize / 2 &&
+            mouseY >= slot.y - trashSize / 2 &&
+            mouseY <= slot.y + trashSize / 2
+        ) {
+            dragItem = trash;
+            draggingIndex = index;
+            offsetX = trashSize / 2;
+            offsetY = trashSize / 2;
+
+            // retira o item do inventário
+            inventoryItems.splice(index, 1);
+        }
+
+
+    });
+});
+
+
+canvas.addEventListener('mousemove', (e) => {
+    if (currentScene !== "ecopontos" || !dragItem) return;
+
+    const mouseX = e.clientX;
+    const mouseY = e.clientY;
+
+    dragItem.x = mouseX - offsetX;
+    dragItem.y = mouseY - offsetY;
+});
+
+canvas.addEventListener('mouseup', (e) => {
+    if (currentScene !== "ecopontos" || !dragItem) return;
+
+    const mouseX = e.clientX;
+    const mouseY = e.clientY;
+
+    // verificar se soltou o lixo em cima de algum ecoponto
+    const bin = bins.find(b => {
+        const binX = canvas.width / 2 + b.x - b.width / 2;
+        const binY = b.y - b.height / 2;
+        return (
+            mouseX >= binX &&
+            mouseX <= binX + b.width &&
+            mouseY >= binY &&
+            mouseY <= binY + b.height
+        );
+    });
+
+    if (bin) {
+        if (dragItem.bin === bin.bin) {
+            console.log(`Correto! ${dragItem.name} foi colocado no ecoponto ${bin.bin}`);
+            const index = inventoryItems.indexOf(dragItem);
+            if (index > -1) inventoryItems.splice(index, 1);
+        } else {
+            console.log(`Errado! ${dragItem.name} não pertence ao ecoponto ${bin.bin}`);
+            inventoryItems.splice(draggingIndex, 0, dragItem);
+            dragItem.x = slots[draggingIndex].x - trashSize / 2;
+            dragItem.y = slots[draggingIndex].y - trashSize / 2;
+        }
+    } else {
+        inventoryItems.splice(draggingIndex, 0, dragItem);
+        dragItem.x = slots[draggingIndex].x - trashSize / 2;
+        dragItem.y = slots[draggingIndex].y - trashSize / 2;
     }
 
-    /* YELLOW RECYCLING BIN */
+    dragItem = null;
+    draggingIndex = null;
+});
 
-    const yellowBin = new Image();
-    yellowBin.src = "../assets/images/ecopontos/ECOPONTO AMARELO.svg";
+// desenha o item ao movê-lo
+function drawdragItem() {
+    if (dragItem && dragItem.img && dragItem.img.complete) {
 
-    if (yellowBin.complete) {
-        ctx.drawImage(yellowBin, canvas.width / 2 - yellowBin.width / 2, canvas.height / 2 - yellowBin.height / 2);
-    }
-
-    /* BLUE RECYCLING BIN */
-    const blueBin = new Image();
-    blueBin.src = "../assets/images/ecopontos/ECOPONTO AZUL.svg";
-
-    if (blueBin.complete) {
-        ctx.drawImage(blueBin, canvas.width / 2 - blueBin.width / 2 + 300, canvas.height / 2 - blueBin.height / 2);
+        ctx.drawImage(
+            dragItem.img,
+            dragItem.x,
+            dragItem.y,
+            trashSize,
+            trashSize
+        );
     }
 }
+
+// ========================================
+// ▶️ RENDERIZAÇÃO DO JOGO
+// ========================================
 
 function render() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -279,6 +410,7 @@ function render() {
     } else {
         drawInventory();
         drawBin();
+        drawdragItem(); 
     }
 
     requestAnimationFrame(render);
