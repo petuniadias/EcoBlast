@@ -13,6 +13,10 @@ import { Marcio } from './marcio.js';
 import { canvas, ctx } from './main.js';
 let marcio = new Marcio(ctx, canvas); // intancia o márcio
 
+// ========================================
+// 🚀 USER INTERFACE
+// ========================================
+
 /* MENU BTN */
 const menuBtn = document.querySelector('#menuBtn');
 
