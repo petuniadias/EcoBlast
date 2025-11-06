@@ -253,8 +253,6 @@ window.addEventListener('resize', () => {
     slots = createSlots();
 });
 
-
-
 // ========================================
 // 🚮 ECOPONTOS
 // ========================================
@@ -302,6 +300,7 @@ function drawBin() {
 }
 
 /* DRAG & DROP */
+
 let dragItem = null;
 let draggingIndex = null;
 let offsetX = 0;
@@ -367,8 +366,14 @@ canvas.addEventListener('mouseup', (e) => {
     if (bin) {
         if (dragItem.bin === bin.bin) {
             console.log(`Correto! ${dragItem.name} foi colocado no ecoponto ${bin.bin}`);
+
             const index = inventoryItems.indexOf(dragItem);
             if (index > -1) inventoryItems.splice(index, 1);
+
+            // remove o tem do mapa
+            const trashIndex = trashesad.indexOf(dragItem);
+            if (trashIndex > -1) trashes.splice(trashIndex, 1);
+
         } else {
             console.log(`Errado! ${dragItem.name} não pertence ao ecoponto ${bin.bin}`);
             inventoryItems.splice(draggingIndex, 0, dragItem);
