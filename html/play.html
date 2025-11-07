@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Play</title>
-    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="../styles/main.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -15,23 +15,40 @@
         
     </canvas>
 
+    <!-- HUD do Planeta: barra de vida + imagem -->
+    <div id="planet-hud" aria-label="Barra de vida do planeta">
+        <div class="health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div class="health-fill" style="width: 100%"></div>
+        </div>
+    <img class="planet-icon" src="" alt="Planeta" />
+    </div>
+
+    <!-- Overlay Game Over -->
+    <div id="game-over" hidden>
+        <div class="game-over-box">
+            <h2>Game Over</h2>
+            <p>O planeta morreu.</p>
+        </div>
+    </div>
+
     <!-- MENU BUTTON -->
     <div id="menuBtn" class="button">
         MENU
     </div>
 
-    <img src="/assets/images/lixo/SACO PLÁSTICO.svg" alt="">
+    <img src="../assets/images/lixo/SACO PLÁSTICO.svg" alt="">
     <!-- EXIT BUTTON -->
     <div id="exitBtn" class="button">
-        <img src="/assets/images/SETA.svg" alt="exit">
+    <img src="../assets/images/SETA.svg" alt="exit">
         <div style="margin-top: 3px;">EXIT</div>
     </div>
 
     <!-- ECOPONTOS -->
     <img id="ecopontos" src="../assets/images/ECOPONTOS.svg" alt="ecopontos">
 
-    <script type="module" src="/js/main.js"></script>
-    <script type="module" src="/js/game.js"></script>
+    <script type="module" src="../js/main.js"></script>
+    <script type="module" src="../js/game.js"></script>
+    <script type="module" src="../js/planet.js"></script>
     
 </body>
 </html>
