@@ -41,8 +41,6 @@ function drawFrame() {
   if (sprite.complete && sprite.naturalHeight) {
     const sx = X, sy = Y + currentFrame * STEP;
     ctx.drawImage(sprite, sx, sy, planetW, planetH, planetX, planetY, planetW, planetH);
-  } else if (planet.complete) {
-    ctx.drawImage(planet, canvas.width / 2 - planet.width / 2, canvas.height / 2 - planet.height / 2);
   }
 
   /* TÍTULOS DO MENU */

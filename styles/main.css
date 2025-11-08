@@ -7,9 +7,50 @@ html, body {
   }
 
 #myCanvas {
-    background-image: url("/assets/images/FLORESTA.svg");
-    background-size: cover;
-    background-position: center;
+  background-image: url("../assets/images/FLORESTA.svg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* HELP PAGE PANEL */
+.help-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(320px, 50vw, 640px);
+  background: #2c2c2c; /* dark body */
+  border: 8px solid #9d9d9d; /* light grey border similar to screenshot */
+  box-shadow: 0 0 0 4px #5b5b5b; /* second inner frame */
+  padding: 40px 48px 36px;
+  color: #fff;
+  font-family: 'Press Start 2P', system-ui, monospace;
+  line-height: 1.6;
+  image-rendering: pixelated;
+}
+
+.help-title {
+  margin: 0 0 32px;
+  text-align: center;
+  font-size: 40px;
+  letter-spacing: 2px;
+}
+
+.help-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.help-list li + li { margin-top: 20px; }
+
+.help-label { color: #ffffff; }
+
+@media (max-width: 900px) {
+  .help-panel { width: 80vw; padding: 32px 32px 28px; }
+  .help-title { font-size: 32px; }
+  .help-list { font-size: 12px; }
 }
 
 /* MENU BUTTON */
@@ -82,4 +123,73 @@ html, body {
   border: 2px solid red;
   top: 30px;
   left: 9px;
+}
+
+/* ================================
+   HUD do Planeta (vida) e Game Over
+   ================================ */
+
+/* HUD do Planeta - canto superior direito */
+#planet-hud {
+  position: fixed;
+  top: 4px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 10;
+}
+
+.planet-icon {
+  width: 120px;
+  height: 120px;
+  image-rendering: pixelated;
+}
+
+.health-bar {
+  width: 220px;
+  height: 18px;
+  border: 4px solid #2b3fff; /* moldura azul estilo retro */
+  background: #1a1a1a; /* fundo escuro para contraste */
+  box-shadow: inset 0 0 0 2px #5b6cff;
+  /* Sobe apenas a barra, mantendo a imagem no lugar */
+  transform: translateY(-40px);
+}
+
+.health-fill {
+  height: 100%;
+  background: #ff2e2e; /* vermelho da vida */
+  transition: width 0.1s linear;
+}
+
+/* Overlay de Game Over */
+#game-over[hidden] { display: none; }
+
+#game-over {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: grid;
+  place-items: center;
+  z-index: 20;
+}
+
+.game-over-box {
+  background: #0f1324;
+  color: #fff;
+  border: 4px solid #2b3fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  padding: 24px 28px;
+  text-align: center;
+  font-family: 'Press Start 2P', system-ui, monospace;
+}
+
+.game-over-box h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+}
+
+.game-over-box p {
+  margin: 0;
+  font-size: 14px;
 }
