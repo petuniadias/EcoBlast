@@ -32,6 +32,47 @@ exitBtn.addEventListener('click', () => {
     showMain();
 });
 
+// ========================================
+// 🌏 ESTADO DO PLANETA
+// ========================================
+let planetHealth = 100;
+const maxHealth = 100;
+
+const healthW = 220;
+const healthH = 25;
+
+const planetImg = new Image();
+planetImg.src = "/assets/images/PLANET_life.svg";
+
+function drawHealth() {
+    // posições da barra de vida
+    const x = canvas.width - healthW - planetImg.width - 40;
+    const y = 25;
+
+    ctx.fillStyle = "#00a6ffff";
+    ctx.fillRect(x, y, healthW, healthH);
+
+    const healthStatus = (planetHealth / maxHealth) * healthW;
+    ctx.fillStyle = "red";
+    ctx.fillRect(x, y, healthStatus, healthH);
+
+    ctx.strokeStyle = "#2b3fff";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(x, y, healthW, healthH);
+
+    ctx.drawImage(planetImg, canvas.width - planetImg.width - 20, y, planetImg.width, planetImg.height);
+
+    planetHealth -= 50 / 1000;
+    // para não passar de zero
+    planetHealth = Math.max(0, planetHealth);
+}
+
+function removeHealth(amount)  {
+    if (!checkGameOver()) {
+        planetHealth -= amount;
+    }
+
+}
 
 // ========================================
 // 🖼️ CENAS
@@ -425,6 +466,7 @@ canvas.addEventListener('mouseup', (e) => {
 
         } else {
             console.log(`❌ Errado! ${dragItem.name} não pertence ao ecoponto ${bin.bin}`);
+            removeHealth(5);
             inventoryItems.splice(dragIndex, 0, dragItem);
         }
     } else {
@@ -479,6 +521,9 @@ function checkGameOver() {
         victory();
         winGame();
         return true;
+    } else if (planetHealth === 0) {
+        console.log("😔 Perdeste! Não conseguiste salvar o planeta a tempo...");
+        return true;
     }
     return false;
 }
@@ -514,10 +559,9 @@ function render() {
         drawBin();
         drawInventory();
         drawdragItem();
-
     }
 
-
+    drawHealth();
 
     requestAnimationFrame(render);
 }
@@ -530,48 +574,4 @@ window.addEventListener('load', () => {
 // 🎮 ML5
 // ========================================
 
-let handPose;
 
-function preload() {
-  handPose = ml5.handPose();
-}
-
-let video;
-let hands = [];
-
-function setup() {
-  createCanvas(640, 480);
-  // Create the video and hide it
-  video = createCapture(VIDEO);
-  video.size(640, 480);
-  video.hide();
-
-handPose.detectStart(video, gotHands);
-
-}
-
-function gotHands(results) {
-  // Save the output to the hands variable
-  hands = results;
-}
-
-function draw() {
-  image(video, 0, 0, width, height);
-
-    // Draw all the tracked hand points
-  for (let i = 0; i < hands.length; i++) {
-    let hand = hands[i];
-
-    for (let j = 0; j < hand.keypoints.length; j++) {
-      let keypoint = hand.keypoints[j];
-
-      fill(0, 255, 0);
-      noStroke();
-      circle(keypoint.x, keypoint.y, 10);
-    }
-  }
-}
-
-preload();
-setup();
-draw();
