@@ -118,7 +118,7 @@ canvas.addEventListener('click', e => {
     
     if (mouseX >= item.x && mouseX <= item.x + item.width &&
         mouseY >= item.y && mouseY <= item.y + item.height) {
-      window.location.href = "./html/" + item.text.toLowerCase() + ".html";
+          window.location.href = "./html/" + item.text.toLowerCase() + ".html";
     }
     
   });

@@ -24,6 +24,15 @@ menuBtn.addEventListener('click', () => {
     window.location.href = "/"
 });
 
+/* EXIT BTN */
+
+const exitBtn = document.querySelector('#exitBtn');
+
+exitBtn.addEventListener('click', () => {
+    showMain();
+});
+
+
 // ========================================
 // 🖼️ CENAS
 // ========================================
@@ -34,9 +43,15 @@ function showMain() {
 
     exitBtn.style.display = "none";
     ecopontos.style.display = "block";
-    canvas.style.backgroundImage = 'url("../assets/images/FLORESTA.svg")';
+    canvas.style.backgroundImage = 'url("/assets/images/FLORESTA.svg")';
     menuBtn.style.display = "block";
+
 }
+
+const ecopontos = document.getElementById('ecopontos');
+    ecopontos.addEventListener('click', () => {
+    showEcopontos();
+});
 
 // ECOPONTOS
 function showEcopontos() {
@@ -50,21 +65,11 @@ function showEcopontos() {
     canvas.style.backgroundImage = "none";
     canvas.style.backgroundColor = "#222E89";
 
-    /* EXIT BTN */
-    const exitBtn = document.querySelector('#exitBtn');
-
-    exitBtn.addEventListener('click', () => {
-        showMain();
-    });
-
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
 }
 
-const ecopontos = document.getElementById('ecopontos');
 
-ecopontos.addEventListener('click', () => {
-    showEcopontos();
-});
 
 // ========================================
 // 🗑️ LIXO
@@ -83,7 +88,7 @@ const trashes = [
         x: 500, 
         y: 100,
         bin: "green",
-        image: '../assets/images/lixo/GARRAFA DE VINHO.svg' 
+        image: '/assets/images/lixo/GARRAFA DE VINHO.svg' 
     },
     {   
         name: "caixa de cartão",
@@ -97,7 +102,7 @@ const trashes = [
         x: 120, 
         y: 100,
         bin: "yellow",
-        image: '../assets/images/lixo/LATA DE REFRIGERANTE.svg' 
+        image: '/assets/images/lixo/LATA DE REFRIGERANTE.svg' 
     },
     {   
         name: "frasco de vidro",
@@ -117,22 +122,18 @@ function drawTrash() {
             trash.img.onload = () => {
                 trash.width = trash.img.width;
                 trash.height = trash.img.height;
-                if (!inventoryItems.includes(trash)) {
-                    ctx.drawImage(trash.img, trash.x, trash.y, trash.width, trash.height);
-                }
-                randomTrashPos();
-            }
-        } else if (trash.img.complete) {
-            if(!inventoryItems.includes(trash)) {
-                ctx.drawImage(trash.img, trash.x, trash.y);
-
-                if (hoverTrash === trash) {
-                    ctx.strokeStyle = "red";
-                    ctx.lineWidth = 3;
-                    ctx.strokeRect(trash.x, trash.y, trash.width, trash.height);
-                }
             }
         }
+
+        if(!inventoryItems.includes(trash) && trash.img.complete) {
+            ctx.drawImage(trash.img, trash.x, trash.y, trash.width, trash.height);
+
+            if (hoverTrash === trash) {
+                ctx.strokeStyle = "red";
+                ctx.lineWidth = 3;
+                ctx.strokeRect(trash.x, trash.y, trash.width, trash.height);
+            }
+        }   
     });
 }
 
@@ -141,7 +142,7 @@ function randomTrashPos() {
         let overlap;
         do {
             overlap = false;
-            trash.x = 100+Math.random() * (canvas.width - 200 - trash.width);
+            trash.x = 100 + Math.random() * (canvas.width - 200 - trash.width);
             trash.y = Math.random() * (canvas.height - 200 - trash.height);
 
             for (let i = 0; i < index; i++) {
@@ -226,8 +227,6 @@ canvas.addEventListener("click", (e) => {
             mouseY >= slot.y - trashSize/2 &&
             mouseY <= slot.y + trashSize/2
         ) {
-            trash.x = Math.random() * (canvas.width - trash.width);
-            trash.y = Math.random() * (canvas.height - trash.height);
             inventoryItems.splice(index, 1);
             console.log("Devolveu o lixo:", trash.name);
         }
@@ -284,6 +283,15 @@ window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     slots = createSlots();
+
+    if (currentScene === "victory") {
+        marcio.x = canvas.width / 2 - marcio.W / 2;
+        marcio.y = canvas.height / 2 - marcio.frameH / 2;
+
+        // limpar canvas e redesenhar só o Márcio
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        marcio.draw();
+    }
 });
 
 // ========================================
@@ -320,13 +328,21 @@ function drawBin() {
         if(!bin.img) {
             bin.img = new Image();
             bin.img.src = bin.image;
+
             bin.img.onload = () => {
                 bin.width = bin.img.width;
                 bin.height = bin.img.height;
-                ctx.drawImage(bin.img, canvas.width / 2 + bin.x - bin.width / 2, bin.y - bin.height / 2);
-            };
-        } else if (bin.img.complete) {
-            ctx.drawImage(bin.img, canvas.width / 2 + bin.x - bin.width / 2, bin.y - bin.height / 2);
+            }
+        }
+        
+        if (bin.img.complete && bin.width && bin.height) {
+            ctx.drawImage(
+                bin.img, 
+                canvas.width / 2 + bin.x - bin.width / 2, 
+                bin.y - bin.height / 2,
+                bin.width,
+                bin.height
+            );
         }
     });
 
@@ -335,7 +351,7 @@ function drawBin() {
 /* DRAG & DROP */
 
 let dragItem = null;
-let draggingIndex = null;
+let dragIndex = null;
 let offsetX = 0;
 let offsetY = 0;
 
@@ -355,7 +371,11 @@ canvas.addEventListener('mousedown', (e) => {
             mouseY <= slot.y + trashSize / 2
         ) {
             dragItem = trash;
-            draggingIndex = index;
+            dragIndex = index;
+
+            dragItem.x = slot.x - trashSize / 2;
+            dragItem.y = slot.y - trashSize / 2;
+
             offsetX = trashSize / 2;
             offsetY = trashSize / 2;
 
@@ -399,28 +419,20 @@ canvas.addEventListener('mouseup', (e) => {
     if (bin) {
         if (dragItem.bin === bin.bin) {
             console.log(`✅ Correto! ${dragItem.name} foi colocado no ecoponto ${bin.bin}`);
-
-            const index = inventoryItems.indexOf(dragItem);
-            if (index > -1) inventoryItems.splice(index, 1);
-
             // remove o tem do mapa
             const trashIndex = trashes.indexOf(dragItem);
             if (trashIndex > -1) trashes.splice(trashIndex, 1);
 
         } else {
             console.log(`❌ Errado! ${dragItem.name} não pertence ao ecoponto ${bin.bin}`);
-            inventoryItems.splice(draggingIndex, 0, dragItem);
-            dragItem.x = slots[draggingIndex].x - trashSize / 2;
-            dragItem.y = slots[draggingIndex].y - trashSize / 2;
+            inventoryItems.splice(dragIndex, 0, dragItem);
         }
     } else {
-        inventoryItems.splice(draggingIndex, 0, dragItem);
-        dragItem.x = slots[draggingIndex].x - trashSize / 2;
-        dragItem.y = slots[draggingIndex].y - trashSize / 2;
+        inventoryItems.splice(dragIndex, 0, dragItem);
     }
 
     dragItem = null;
-    draggingIndex = null;
+    dragIndex = null;
 });
 
 // desenha o item ao movê-lo
@@ -451,28 +463,39 @@ function winGame() {
 // ========================================
 // 👾 ESTADO DO JOGO
 // ========================================
+function startGame() {
+    trashes.forEach(trash => {
+        trash.width = trash.height = trashSize; // define tamanho fixo
+    });
 
+    randomTrashPos();
+    render();
+
+}
 
 function checkGameOver() {
     if(trashes.length === 0 && inventoryItems.length === 0) {
         console.log("🎉 Parabéns, conseguiste salvar o planeta a tempo!!!");
-        //victory();
+        victory();
         winGame();
         return true;
     }
     return false;
 }
 
-// ========================================
-// 👾 VITÓRIA
-// ========================================
+function victory() {
+    currentScene = "victory";
 
-// function victory() {
-//     canvas.style.backgroundImage = "none";
-//     canvas.style.backgroundColor = "#222E89";
+    exitBtn.style.display = "none";
+    menuBtn.style.display = "none";
+    ecopontos.style.display = "none";
 
-//     marcio.draw();
-// }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    marcio.x = canvas.width / 2 - marcio.W / 2;
+    marcio.y = canvas.height / 2 - marcio.frameH / 2;
+
+    marcio.dance();
+}
 
 // ========================================
 // ▶️ RENDERIZAÇÃO DO JOGO
@@ -480,21 +503,75 @@ function checkGameOver() {
 
 function render() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (checkGameOver()) return; 
+    if (checkGameOver()) return;
 
     if(currentScene === "main") {
         drawTrash();
+        updateHover();
         marcio.draw();
         drawInventory();
-        updateHover();
     } else if(currentScene === "ecopontos") {
-        drawInventory();
         drawBin();
-        drawdragItem(); 
+        drawInventory();
+        drawdragItem();
+
     }
+
+
 
     requestAnimationFrame(render);
 }
 
-render();
+window.addEventListener('load', () => {
+    startGame();
+});
+
+// ========================================
+// 🎮 ML5
+// ========================================
+
+let handPose;
+
+function preload() {
+  handPose = ml5.handPose();
+}
+
+let video;
+let hands = [];
+
+function setup() {
+  createCanvas(640, 480);
+  // Create the video and hide it
+  video = createCapture(VIDEO);
+  video.size(640, 480);
+  video.hide();
+
+handPose.detectStart(video, gotHands);
+
+}
+
+function gotHands(results) {
+  // Save the output to the hands variable
+  hands = results;
+}
+
+function draw() {
+  image(video, 0, 0, width, height);
+
+    // Draw all the tracked hand points
+  for (let i = 0; i < hands.length; i++) {
+    let hand = hands[i];
+
+    for (let j = 0; j < hand.keypoints.length; j++) {
+      let keypoint = hand.keypoints[j];
+
+      fill(0, 255, 0);
+      noStroke();
+      circle(keypoint.x, keypoint.y, 10);
+    }
+  }
+}
+
+preload();
+setup();
+draw();
