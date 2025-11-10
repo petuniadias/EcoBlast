@@ -1,5 +1,10 @@
+let planetDead = false;
+
+export function isPlanetDead(){
+  return planetDead;
+}
+
 (function(){
-  // Executa apenas se a HUD existir (estamos em play.html)
   const hud = document.getElementById('planet-hud');
   if (!hud) return;
 
@@ -8,7 +13,6 @@
   const planetIcon = hud.querySelector('.planet-icon');
   const gameOver = document.getElementById('game-over');
 
-  // Fallbacks inline caso as imagens não existam em assets/images
   const LIFE_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
       <defs>
@@ -46,12 +50,12 @@
     };
   }
 
-  // Duração total da vida em milissegundos
-  const DURATION_MS = 60_000; // 60 segundos
+  const DURATION_MS = 60_000;
   let start = null;
   let ended = false;
 
   function setHealth(percent){
+    if (!fill || !bar) return;
     const clamped = Math.max(0, Math.min(100, percent));
     fill.style.width = clamped + '%';
     bar.setAttribute('aria-valuenow', String(clamped));
@@ -60,6 +64,7 @@
   function showGameOver(){
     if (ended) return;
     ended = true;
+    planetDead = true;
     setHealth(0);
     setIconWithFallback(planetIcon, '../assets/images/PLANET_dead.svg', DEAD_SVG, 'Planeta morto');
     if (gameOver) gameOver.removeAttribute('hidden');
@@ -79,10 +84,8 @@
     requestAnimationFrame(step);
   }
 
-  // Inicia a contagem decrescente
-  // Define ícone inicial (vida)
+  planetDead = false;
   setIconWithFallback(planetIcon, '../assets/images/PLANET_life.svg', LIFE_SVG, 'Planeta com vida');
-
   setHealth(100);
   requestAnimationFrame(step);
 })();
