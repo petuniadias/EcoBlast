@@ -19,7 +19,116 @@ let currentScene = "main"; // cena princiapal
 
 import { Marcio } from './marcio.js';
 import { canvas, ctx } from './main.js';
+import { getOutfitsReadyToUnlock, markOutfitUnlocked } from './outfits.js';
+import { isPlanetDead } from './planet.js';
+import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
 let marcio = new Marcio(ctx, canvas); // intancia o márcio
+
+const STATS_KEY = 'ecoDashStats';
+const defaultStats = {
+    trashCollected: 0,
+    trashSortedCorrect: 0,
+    trashSortedWrong: 0,
+    gamesWon: parseInt(sessionStorage.getItem('wins')) || 0
+};
+
+let gameFinished = false;
+
+const TRASH_SPAWN_MARGIN = 80;
+const MAX_POSITION_ATTEMPTS = 150;
+
+const playerStats = loadPlayerStats();
+savePlayerStats();
+
+const notifications = [];
+
+function loadPlayerStats() {
+    try {
+        const stored = sessionStorage.getItem(STATS_KEY);
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            return { ...defaultStats, ...parsed };
+        }
+    } catch (error) {
+        console.warn('Falha ao carregar estatísticas do jogador:', error);
+    }
+    return { ...defaultStats };
+}
+
+function savePlayerStats() {
+    try {
+        sessionStorage.setItem(STATS_KEY, JSON.stringify(playerStats));
+    } catch (error) {
+        console.warn('Falha ao guardar estatísticas do jogador:', error);
+    }
+}
+
+function incrementStat(key, amount = 1) {
+    playerStats[key] = (playerStats[key] || 0) + amount;
+    savePlayerStats();
+    checkForNewOutfits();
+}
+
+function addNotification(message) {
+    notifications.push({
+        message,
+        createdAt: performance.now(),
+        duration: 4000
+    });
+}
+
+function drawNotifications() {
+    const now = performance.now();
+    while (notifications.length && now - notifications[0].createdAt > notifications[0].duration) {
+        notifications.shift();
+    }
+
+    if (!notifications.length) return;
+
+    ctx.save();
+    ctx.font = '18px "Press Start 2P"';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    notifications.forEach((notification, index) => {
+        const elapsed = now - notification.createdAt;
+        const fade = elapsed > notification.duration - 600 ? (notification.duration - elapsed) / 600 : 1;
+        const alpha = Math.max(0, Math.min(1, fade));
+
+        const y = 24 + index * 60;
+        const paddingX = 24;
+        const paddingY = 12;
+
+        const textWidth = ctx.measureText(notification.message).width;
+        const boxWidth = textWidth + paddingX * 2;
+        const boxHeight = 44;
+        const x = canvas.width / 2 - boxWidth / 2;
+
+        ctx.globalAlpha = 0.75 * alpha;
+        ctx.fillStyle = '#1c2455';
+        ctx.fillRect(x, y, boxWidth, boxHeight);
+
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#4f7bff';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x, y, boxWidth, boxHeight);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(notification.message, canvas.width / 2, y + paddingY);
+    });
+
+    ctx.restore();
+}
+
+function checkForNewOutfits() {
+    const ready = getOutfitsReadyToUnlock(playerStats);
+    ready.forEach(outfit => {
+        const unlockedNow = markOutfitUnlocked(outfit.id, { queueAnimation: true });
+        if (unlockedNow) {
+            addNotification('Nova roupa desbloqueada!');
+        }
+    });
+}
 
 // ========================================
 // 🚀 USER INTERFACE
@@ -27,17 +136,25 @@ let marcio = new Marcio(ctx, canvas); // intancia o márcio
 
 /* MENU BTN */
 const menuBtn = document.querySelector('#menuBtn');
-menuBtn.addEventListener('click', () => {
-    window.location.href = "/"
+const exitBtn = document.querySelector('#exitBtn');
+const ecopontos = document.getElementById('ecopontos');
+
+menuBtn?.addEventListener('click', () => {
+    if (exitPrompt) return;
+    openExitPrompt({
+        target: 'menu',
+        title: 'Sair para o menu?',
+        confirmLabel: 'Sim, sair',
+        cancelLabel: 'Ficar'
+    });
 });
 
-/* EXIT BTN */
-
-const exitBtn = document.querySelector('#exitBtn');
-
-exitBtn.addEventListener('click', () => {
+exitBtn?.addEventListener('click', () => {
+    if (exitPrompt || currentScene !== "ecopontos") return;
     showMain();
 });
+
+/* EXIT BTN (já registado acima, evitar duplicação) */
 
 // ========================================
 // 🌏 ESTADO DO PLANETA
@@ -96,8 +213,7 @@ function showMain() {
 
 }
 
-const ecopontos = document.getElementById('ecopontos');
-    ecopontos.addEventListener('click', () => {
+ecopontos.addEventListener('click', () => {
     showEcopontos();
 });
 
@@ -205,29 +321,129 @@ function drawTrash() {
 }
 
 function randomTrashPos() {
-    trashes.forEach((trash, index) => {
-        let overlap;
-        do {
-            overlap = false;
-            trash.x = 100 + Math.random() * (canvas.width - 200 - trash.width);
-            trash.y = Math.random() * (canvas.height - 200 - trash.height);
+    // Usa posicionamento seguro evitando árvores e sobreposição
+    trashes.forEach(trash => {
+        if (inventoryItems.includes(trash)) return;
+        if (!trash.width || !trash.height) return;
+        const position = findSafeTrashPosition(trash);
+        trash.x = position.x;
+        trash.y = position.y;
+    });
+}
 
-            for (let i = 0; i < index; i++) {
-                const other = trashes[i];
-                if (
-                trash.x < other.x + other.width &&
-                trash.x + trash.width > other.x &&
-                trash.y < other.y + other.height &&
-                trash.y + trash.height > other.y
-                ) {
-                overlap = true;
-                break;
-                }
-            }
-        } while (overlap);
+function getTreeZonesForCanvas() {
+    return getTreeZones(canvas.width, canvas.height);
+}
+
+function rectanglesOverlap(a, b) {
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
+}
+
+function generateCandidateRect(width, height, zones) {
+    const usableWidth = Math.max(0, canvas.width - TRASH_SPAWN_MARGIN * 2 - width);
+    const usableHeight = Math.max(0, canvas.height - TRASH_SPAWN_MARGIN * 2 - height);
+    const candidate = {
+        x: TRASH_SPAWN_MARGIN + (usableWidth > 0 ? Math.random() * usableWidth : 0),
+        y: TRASH_SPAWN_MARGIN + (usableHeight > 0 ? Math.random() * usableHeight : 0),
+        width,
+        height
+    };
+
+    if (rectIntersectsAnyZone(candidate, zones)) {
+        return null;
+    }
+
+    return candidate;
+}
+
+function findSafeTrashPosition(trash) {
+    const width = trash.width || trash.img?.width || trashSize;
+    const height = trash.height || trash.img?.height || trashSize;
+    const zones = getTreeZonesForCanvas();
+
+    for (let attempt = 0; attempt < MAX_POSITION_ATTEMPTS; attempt++) {
+        const candidate = generateCandidateRect(width, height, zones);
+        if (!candidate) continue;
+
+        const overlaps = trashes.some(other => {
+            if (other === trash) return false;
+            if (inventoryItems.includes(other)) return false;
+            if (!other.width || !other.height) return false;
+            if (typeof other.x !== 'number' || typeof other.y !== 'number') return false;
+            return rectanglesOverlap(candidate, {
+                x: other.x,
+                y: other.y,
+                width: other.width,
+                height: other.height
+            });
+        });
+
+        if (!overlaps) {
+            return { x: candidate.x, y: candidate.y };
+        }
+    }
+
+    const centerX = Math.max(TRASH_SPAWN_MARGIN, canvas.width / 2 - width / 2);
+    const maxX = Math.max(TRASH_SPAWN_MARGIN, canvas.width - width - TRASH_SPAWN_MARGIN);
+    const safeX = Math.min(centerX, maxX);
+
+    const minSafeYFromZones = zones.reduce((acc, zone) => {
+        return Math.max(acc, zone.y + zone.height + TRASH_SPAWN_MARGIN);
+    }, TRASH_SPAWN_MARGIN);
+
+    const maxY = Math.max(TRASH_SPAWN_MARGIN, canvas.height - height - TRASH_SPAWN_MARGIN);
+    let safeY = Math.min(Math.max(minSafeYFromZones, canvas.height / 2 - height / 2), maxY);
+
+    let fallbackRect = { x: safeX, y: safeY, width, height };
+
+    if (rectIntersectsAnyZone(fallbackRect, zones)) {
+        fallbackRect.y = minSafeYFromZones;
+    }
+
+    const others = trashes.filter(other => {
+        if (other === trash) return false;
+        if (inventoryItems.includes(other)) return false;
+        return other.width && other.height && typeof other.x === 'number' && typeof other.y === 'number';
     });
 
-    
+    const maxXLimit = Math.max(TRASH_SPAWN_MARGIN, canvas.width - width - TRASH_SPAWN_MARGIN);
+
+    for (let offset = 0; offset < others.length + 6; offset++) {
+        if (!rectIntersectsAnyZone(fallbackRect, zones)) {
+            const overlaps = others.some(other => {
+                return rectanglesOverlap(fallbackRect, {
+                    x: other.x,
+                    y: other.y,
+                    width: other.width,
+                    height: other.height
+                });
+            });
+
+            if (!overlaps) {
+                return { x: fallbackRect.x, y: fallbackRect.y };
+            }
+        }
+
+        fallbackRect.y += height + 24;
+        if (fallbackRect.y > maxY) {
+            fallbackRect.y = minSafeYFromZones;
+            fallbackRect.x += width + 24;
+            if (fallbackRect.x > maxXLimit) {
+                fallbackRect.x = TRASH_SPAWN_MARGIN;
+            }
+        }
+    }
+
+    const finalY = Math.min(Math.max(minSafeYFromZones, TRASH_SPAWN_MARGIN), maxY);
+    return {
+        x: TRASH_SPAWN_MARGIN,
+        y: finalY
+    };
 }
 
 /* COLLISION */
@@ -273,10 +489,16 @@ function drawInventory() {
 export const inventoryItems = [];
 
 canvas.addEventListener("click", (e) => {
-    if (currentScene === "ecopontos") return;
-
+    if (gameFinished || isPlanetDead()) return;
     const mouseX = e.clientX;
     const mouseY = e.clientY;
+
+    if (exitPrompt) {
+        handleExitPromptClick(mouseX, mouseY);
+        return;
+    }
+
+    if (currentScene === "ecopontos") return;
 
     inventoryItems.forEach((trash, index) => {
         const slot = slots[index];
@@ -286,6 +508,10 @@ canvas.addEventListener("click", (e) => {
             mouseY >= slot.y - trashSize/2 &&
             mouseY <= slot.y + trashSize/2
         ) {
+            // Ao clicar num item do inventário devolve ao mapa numa posição segura
+            const position = findSafeTrashPosition(trash);
+            trash.x = position.x;
+            trash.y = position.y;
             inventoryItems.splice(index, 1);
             console.log("Devolveu o lixo:", trash.name);
         }
@@ -295,6 +521,16 @@ canvas.addEventListener("click", (e) => {
 // adiciona ao inventario quando carrega na tecla "e"
 
 window.addEventListener("keydown", (e) => {
+    if (gameFinished || isPlanetDead()) return;
+    if (exitPrompt) {
+        if (e.key === "Escape") {
+            closeExitPrompt();
+        }
+        if (e.key.toLowerCase() === "enter") {
+            handleExitPromptConfirm();
+        }
+        return;
+    }
     if (e.key.toLowerCase() === "e" && hoverTrash) {
         pickUpTrash();
     }
@@ -305,6 +541,7 @@ export let hoverTrash = null;
 export function pickUpTrash() {
     if (hoverTrash) {
         inventoryItems.push(hoverTrash);
+        incrementStat('trashCollected');
         console.log("Apanhou o lixo:", hoverTrash.name);
         hoverTrash = null;
         return true;
@@ -323,6 +560,61 @@ function updateHover() {
 }
 
 console.log(inventoryItems)
+
+let exitPrompt = null;
+
+function openExitPrompt({ target, title, message, confirmLabel, cancelLabel }) {
+    exitPrompt = {
+        target,
+        title,
+        message,
+        confirmLabel,
+        cancelLabel,
+        buttons: {}
+    };
+}
+
+function closeExitPrompt() {
+    exitPrompt = null;
+}
+
+function handleExitPromptClick(x, y) {
+    if (!exitPrompt) return;
+
+    const { confirm, cancel } = exitPrompt.buttons || {};
+
+    if (confirm && isPointInsideRect(x, y, confirm)) {
+        handleExitPromptConfirm();
+        return;
+    }
+
+    if (cancel && isPointInsideRect(x, y, cancel)) {
+        closeExitPrompt();
+    }
+}
+
+function handleExitPromptConfirm() {
+    if (!exitPrompt) return;
+
+    const target = exitPrompt.target;
+
+    if (target === 'menu') {
+        closeExitPrompt();
+        window.location.href = "/";
+        return;
+    }
+
+    closeExitPrompt();
+}
+
+function isPointInsideRect(x, y, rect) {
+    return (
+        x >= rect.x &&
+        x <= rect.x + rect.w &&
+        y >= rect.y &&
+        y <= rect.y + rect.h
+    );
+}
 
 /* SLOTS */
 function createSlots() {
@@ -424,6 +716,8 @@ let offsetX = 0;
 let offsetY = 0;
 
 canvas.addEventListener('mousedown', (e) => {
+    if (gameFinished || isPlanetDead()) return;
+    if (exitPrompt) return;
     if (currentScene !== "ecopontos") return;
 
     const mouseX = e.clientX;
@@ -447,6 +741,7 @@ canvas.addEventListener('mousedown', (e) => {
             offsetX = trashSize / 2;
             offsetY = trashSize / 2;
 
+            if (exitPrompt) return;
             // retira o item do inventário
             inventoryItems.splice(index, 1);
         }
@@ -457,6 +752,7 @@ canvas.addEventListener('mousedown', (e) => {
 
 
 canvas.addEventListener('mousemove', (e) => {
+    if (gameFinished || isPlanetDead()) return;
     if (currentScene !== "ecopontos" || !dragItem) return;
 
     const mouseX = e.clientX;
@@ -467,6 +763,8 @@ canvas.addEventListener('mousemove', (e) => {
 });
 
 canvas.addEventListener('mouseup', (e) => {
+    if (gameFinished || isPlanetDead()) return;
+    if (exitPrompt) return;
     if (currentScene !== "ecopontos" || !dragItem) return;
 
     const mouseX = e.clientX;
@@ -487,16 +785,26 @@ canvas.addEventListener('mouseup', (e) => {
     if (bin) {
         if (dragItem.bin === bin.bin) {
             console.log(`✅ Correto! ${dragItem.name} foi colocado no ecoponto ${bin.bin}`);
-            // remove o tem do mapa
+            // Estatísticas + remoção
+            incrementStat('trashSortedCorrect');
+            const idx = inventoryItems.indexOf(dragItem);
+            if (idx > -1) inventoryItems.splice(idx, 1);
+            // Remove do mapa totalmente
             const trashIndex = trashes.indexOf(dragItem);
             if (trashIndex > -1) trashes.splice(trashIndex, 1);
-
         } else {
             console.log(`❌ Errado! ${dragItem.name} não pertence ao ecoponto ${bin.bin}`);
+            incrementStat('trashSortedWrong');
             removeHealth(5);
+            // devolve ao inventário na posição original
             inventoryItems.splice(dragIndex, 0, dragItem);
+            if (slots[dragIndex]) {
+                dragItem.x = slots[dragIndex].x - trashSize / 2;
+                dragItem.y = slots[dragIndex].y - trashSize / 2;
+            }
         }
     } else {
+        // não largou em ecoponto, volta ao inventário
         inventoryItems.splice(dragIndex, 0, dragItem);
     }
 
@@ -519,13 +827,109 @@ function drawdragItem() {
     }
 }
 
+function drawExitPrompt() {
+    if (!exitPrompt) return;
+
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const panelWidth = Math.min(520, canvas.width - 120);
+    const panelHeight = 260;
+    const panelX = (canvas.width - panelWidth) / 2;
+    const panelY = (canvas.height - panelHeight) / 2;
+    const centerX = panelX + panelWidth / 2;
+
+    ctx.fillStyle = '#0f1324';
+    ctx.fillRect(panelX, panelY, panelWidth, panelHeight);
+
+    ctx.strokeStyle = '#2b3fff';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(panelX, panelY, panelWidth, panelHeight);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '24px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(exitPrompt.title, centerX, panelY + 70);
+
+    ctx.font = '16px "Press Start 2P", monospace';
+    if (exitPrompt.message) {
+        const maxMessageWidth = panelWidth - 100;
+        const messageLines = wrapText(ctx, exitPrompt.message, maxMessageWidth);
+        messageLines.forEach((line, index) => {
+            ctx.fillText(line, centerX, panelY + 120 + index * 26);
+        });
+    }
+
+    const buttonWidth = 200;
+    const buttonHeight = 56;
+    const buttonY = panelY + panelHeight - buttonHeight - 48;
+    const spacing = 40;
+
+    const confirmX = centerX - buttonWidth - spacing / 2;
+    const cancelX = centerX + spacing / 2;
+
+    drawPromptButton(confirmX, buttonY, buttonWidth, buttonHeight, exitPrompt.confirmLabel, true);
+    drawPromptButton(cancelX, buttonY, buttonWidth, buttonHeight, exitPrompt.cancelLabel, false);
+
+    exitPrompt.buttons = {
+        confirm: { x: confirmX, y: buttonY, w: buttonWidth, h: buttonHeight },
+        cancel: { x: cancelX, y: buttonY, w: buttonWidth, h: buttonHeight }
+    };
+
+    ctx.restore();
+}
+
+function drawPromptButton(x, y, width, height, label, primary) {
+    ctx.save();
+
+    ctx.fillStyle = primary ? '#ff2e2e' : '#1c274a';
+    ctx.fillRect(x, y, width, height);
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x, y, width, height);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '16px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + width / 2, y + height / 2);
+
+    ctx.restore();
+}
+
+function wrapText(context, text, maxWidth) {
+    if (!text) return [];
+
+    const words = text.split(' ');
+    const lines = [];
+    let currentLine = '';
+
+    words.forEach((word) => {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (context.measureText(testLine).width <= maxWidth) {
+            currentLine = testLine;
+        } else {
+            if (currentLine) lines.push(currentLine);
+            currentLine = word;
+        }
+    });
+
+    if (currentLine) lines.push(currentLine);
+    return lines;
+}
+
 // ========================================
 // 🎮 JOGOS GANHOS
 // ========================================
 
 function winGame() {
-    let wins = parseInt(localStorage.getItem('wins')) || 0 ;
-    localStorage.setItem('wins', ++wins);
+    let wins = parseInt(sessionStorage.getItem('wins')) || 0 ;
+    sessionStorage.setItem('wins', ++wins);
+    incrementStat('gamesWon');
     console.log("O Jogador ganhou! Jogos ganhos", wins);
 }
 
@@ -543,10 +947,13 @@ export function startGame() {
 }
 
 function checkGameOver() {
-    if(trashes.length === 0 && inventoryItems.length === 0) {
-        console.log("🎉 Parabéns, conseguiste salvar o planeta a tempo!!!");
-        victory();
-        winGame();
+    if (trashes.length === 0 && inventoryItems.length === 0) {
+        if (!gameFinished) {
+            console.log("🎉 Parabéns, conseguiste salvar o planeta a tempo!!!");
+            gameFinished = true;
+            victory();
+            winGame();
+        }
         return true;
     } else if (planetHealth === 0) {
         console.log("😔 Perdeste! Não conseguiste salvar o planeta a tempo...");
@@ -579,6 +986,12 @@ function victory() {
 // ========================================
 
 function render() {
+    if (gameFinished) return;
+    if (isPlanetDead()) {
+        gameFinished = true;
+        return;
+    }
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (checkGameOver()) {
 
@@ -586,19 +999,23 @@ function render() {
         return;
     }
 
-    if(currentScene === "main") {
+    if (currentScene === "main") {
         drawTrash();
         updateHover();
         marcio.draw();
         drawInventory();
-    } else if(currentScene === "ecopontos") {
+        drawHealth();
+    } else if (currentScene === "ecopontos") {
         drawBin();
         drawInventory();
         drawdragItem();
+        drawHealth();
+    } else if (currentScene === "victory") {
+        // Márcio já desenhado em victory();
     }
 
-    drawHealth();
-
+    drawNotifications();
+    drawExitPrompt();
     requestAnimationFrame(render);
 }
 
