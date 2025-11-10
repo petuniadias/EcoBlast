@@ -130,7 +130,7 @@ html, body {
    ================================ */
 
 /* HUD do Planeta - canto superior direito */
-#planet-hud {
+/* #planet-hud {
   position: fixed;
   top: 4px;
   right: 16px;
@@ -149,20 +149,18 @@ html, body {
 .health-bar {
   width: 220px;
   height: 18px;
-  border: 4px solid #2b3fff; /* moldura azul estilo retro */
-  background: #1a1a1a; /* fundo escuro para contraste */
+  border: 4px solid #2b3fff;
+  background: #1a1a1a; 
   box-shadow: inset 0 0 0 2px #5b6cff;
-  /* Sobe apenas a barra, mantendo a imagem no lugar */
+  
   transform: translateY(-40px);
 }
 
 .health-fill {
   height: 100%;
-  background: #ff2e2e; /* vermelho da vida */
+  background: #ff2e2e;
   transition: width 0.1s linear;
 }
-
-/* Overlay de Game Over */
 #game-over[hidden] { display: none; }
 
 #game-over {
@@ -192,5 +190,9 @@ html, body {
 .game-over-box p {
   margin: 0;
   font-size: 14px;
+<<<<<<< HEAD
 }
 
+=======
+} */
+>>>>>>> 47ff7d5cfbfd21514f41e474770bed6e7212c8f8

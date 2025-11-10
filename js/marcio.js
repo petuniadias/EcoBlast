@@ -178,4 +178,22 @@ export class Marcio {
     this.W = sprite.width;
     this.frameH = sprite.height;
   }
+
+  dance() {
+    this.currentAction = "dance";
+    let frames = [3, 5];
+    let i = 0;
+
+    const danceLoop = () => {
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+      this.currentFrame = frames[i];
+      this.draw();
+
+      i = (i + 1) % frames.length;
+      this.animationId = setTimeout(danceLoop, 300);
+    }
+
+    danceLoop();
+  }
 }
