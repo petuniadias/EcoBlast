@@ -1,3 +1,10 @@
+import { initML5 } from './ml5.js';
+
+
+window.addEventListener('load', () => {
+    initML5(); // inicializa o vídeo e ml5
+});
+
 // ========================================
 // 🎮 CONFIGURAÇÕES GERAIS
 // ========================================
@@ -110,7 +117,26 @@ function showEcopontos() {
 
 }
 
+// GAME OVER
+function showGameOver() {
+    currentScene = "gameOver";
 
+    exitBtn.style.display = "none";
+    menuBtn.style.display = "none";
+    ecopontos.style.display = "none";
+    drawGameOver();
+
+    gameOverTimer = setTimeout(() => {
+        window.location.href = "/";
+    }, 3000);
+}
+
+function drawGameOver() {
+    ctx.fillStyle = "red";
+    ctx.font = "bold 60px 'Press Start 2P'";
+    ctx.textAlign = "center";
+    ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 50);
+}
 
 // ========================================
 // 🗑️ LIXO
@@ -215,14 +241,6 @@ function checkCollision(player, trash, padding) {
     );
 }
 
-trashes.forEach(trash => {
-    if (checkCollision(marcio, trash, 10)) {
-        marcio.active = false;
-    } else {
-        marcio.active = true;
-    }
-});
-
 // ========================================
 // 📦 INVENTÁRIO
 // ========================================
@@ -252,7 +270,7 @@ function drawInventory() {
     });
 }
 
-const inventoryItems = [];
+export const inventoryItems = [];
 
 canvas.addEventListener("click", (e) => {
     if (currentScene === "ecopontos") return;
@@ -274,15 +292,24 @@ canvas.addEventListener("click", (e) => {
     });
 });
 
+// adiciona ao inventario quando carrega na tecla "e"
+
 window.addEventListener("keydown", (e) => {
     if (e.key.toLowerCase() === "e" && hoverTrash) {
-        inventoryItems.push(hoverTrash);
-        console.log("Apanhou o lixo:", hoverTrash.name);
-        hoverTrash = null;
+        pickUpTrash();
     }
 });
 
-let hoverTrash = null;
+export let hoverTrash = null;
+
+export function pickUpTrash() {
+    if (hoverTrash) {
+        inventoryItems.push(hoverTrash);
+        console.log("Apanhou o lixo:", hoverTrash.name);
+        hoverTrash = null;
+        return true;
+    }
+}
 function updateHover() {
     hoverTrash = null
 
@@ -505,7 +532,7 @@ function winGame() {
 // ========================================
 // 👾 ESTADO DO JOGO
 // ========================================
-function startGame() {
+export function startGame() {
     trashes.forEach(trash => {
         trash.width = trash.height = trashSize; // define tamanho fixo
     });
@@ -523,6 +550,7 @@ function checkGameOver() {
         return true;
     } else if (planetHealth === 0) {
         console.log("😔 Perdeste! Não conseguiste salvar o planeta a tempo...");
+        showGameOver();
         return true;
     }
     return false;
@@ -535,9 +563,13 @@ function victory() {
     menuBtn.style.display = "none";
     ecopontos.style.display = "none";
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
     marcio.x = canvas.width / 2 - marcio.W / 2;
     marcio.y = canvas.height / 2 - marcio.frameH / 2;
+
+    ctx.fillStyle = "red";
+    ctx.font = "bold 60px 'Press Start 2P'";
+    ctx.textAlign = "center";
+    ctx.fillText("YOU WON!", canvas.width / 2, canvas.height - 200);
 
     marcio.dance();
 }
@@ -548,7 +580,11 @@ function victory() {
 
 function render() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (checkGameOver()) return;
+    if (checkGameOver()) {
+
+        victory();
+        return;
+    }
 
     if(currentScene === "main") {
         drawTrash();
@@ -565,13 +601,5 @@ function render() {
 
     requestAnimationFrame(render);
 }
-
-window.addEventListener('load', () => {
-    startGame();
-});
-
-// ========================================
-// 🎮 ML5
-// ========================================
 
 
