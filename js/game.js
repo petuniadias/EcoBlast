@@ -12,6 +12,16 @@ window.addEventListener('load', () => {
 const trashSize = 88; // tamanho do lixo
 let currentScene = "main"; // cena princiapal
 
+// carregar as imagens
+
+function loadImage(src) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error(`Falha ao carregar imagem: ${src}`));
+        img.src = src;
+    })
+}
 
 // ========================================
 // 🧍‍♂️ PERSONAGEM (MÁRCIO)
@@ -298,17 +308,7 @@ const trashes = [
 
 function drawTrash() {
     trashes.forEach(trash => {
-        if (!trash.img) {
-            trash.img = new Image();
-            trash.img.src = trash.image;
-
-            trash.img.onload = () => {
-                trash.width = trash.img.width;
-                trash.height = trash.img.height;
-            }
-        }
-
-        if(!inventoryItems.includes(trash) && trash.img.complete) {
+        if(!inventoryItems.includes(trash) && trash.img) {
             ctx.drawImage(trash.img, trash.x, trash.y, trash.width, trash.height);
 
             if (hoverTrash === trash) {
@@ -685,17 +685,7 @@ const bins = [
 
 function drawBin() {
     bins.forEach(bin => {
-        if(!bin.img) {
-            bin.img = new Image();
-            bin.img.src = bin.image;
-
-            bin.img.onload = () => {
-                bin.width = bin.img.width;
-                bin.height = bin.img.height;
-            }
-        }
-        
-        if (bin.img.complete && bin.width && bin.height) {
+        if (bin.img && bin.width && bin.height) {
             ctx.drawImage(
                 bin.img, 
                 canvas.width / 2 + bin.x - bin.width / 2, 
@@ -939,7 +929,33 @@ function winGame() {
 export function startGame() {
     trashes.forEach(trash => {
         trash.width = trash.height = trashSize; // define tamanho fixo
+
+        if (!trash.img) {
+            loadImage(trash.image)
+                .then(img => {
+                    trash.img = img;
+                    trash.width = img.width;
+                    trash.height = img.height;
+                })
+                .catch(error => {
+                    console.error("Erro a caregar a imagem do lixo:", trash.image, error);
+                })
+        }
     });
+
+    bins.forEach(bin => {
+        if(!bin.img) {
+            loadImage(bin.image)
+                .then(img => {
+                    bin.img = img;
+                    bin.width = img.width;
+                    bin.height = img.height;
+                })
+                .catch(error => {
+                    console.error("Erro ao carregar ecoponto:", bin.image, error);
+                })
+        }
+    })
 
     randomTrashPos();
     render();
@@ -994,7 +1010,6 @@ function render() {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (checkGameOver()) {
-
         victory();
         return;
     }

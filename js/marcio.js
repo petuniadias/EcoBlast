@@ -1,10 +1,7 @@
-// ========================================
-// 🧍‍♂️ PERSONAGEM (MÁRCIO)
-// ========================================
-
 import { DEFAULT_OUTFIT_ID, getOutfitById } from './outfits.js';
 import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
 
+// objeto para definir posições
 const SPRITE_PARTS = {
   down: {
     idle: 'Marcio.svg',
@@ -33,25 +30,43 @@ function loadImage(src) {
   });
 }
 
+// ========================================
+// 🧍‍♂️ PERSONAGEM (MÁRCIO)
+// ========================================
+
 export class Marcio {
   constructor(ctx, canvas) {
+
     this.ctx = ctx;
     this.canvas = canvas;
+
+    // posições que dizem onde o márcio 
+    // vai aparecer no início do jogo
     this.y = 250;
     this.x = canvas.width / 2;
 
     this.active = true;
-    this.speed = 3;
+
+    // armazena o valor se
+    // as imagens  ou não
     this.loaded = false;
 
+    // velocidade
+    this.speed = 3;
+
+    // direção que está a ir
     this.currentDirection = 'down';
-    this.walkFrameIndex = 0;
-    this.walkFrameInterval = 220;
+
+
+    this.walkFrameIndex = 0; // diz a imagem da perna que está a ser usada (0 ou 1)
+    this.walkFrameInterval = 220; // tempo que demora a trocar de perna
     this.lastStepTime = performance.now();
 
     this.frames = {};
     this.keys = {};
 
+    // saber se o utilizador está a carregar 
+    // nas teclas ou não e manter o movimento
     window.addEventListener('keydown', (e) => {
       this.keys[e.key] = true;
     });
@@ -71,7 +86,6 @@ export class Marcio {
   async loadOutfit(outfitId) {
     const outfit = getOutfitById(outfitId) || getOutfitById(DEFAULT_OUTFIT_ID);
     if (!outfit) return;
-
     this.loaded = false;
 
     const frames = { down: {}, up: {}, left: {}, right: {} };

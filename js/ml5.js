@@ -10,10 +10,6 @@ let hands = [];
 
 let wasHandOpen = false;
 
-function mousePressed() {
-    console.log("hands:w", hands);
-}
-
 function gotHands(results) {
     hands = results;
 }
@@ -29,8 +25,6 @@ const ml5Sketch = (p) => {
         video = p.createCapture(p.VIDEO, {video: true, audio: false, flipped: true}, videoLoaded);
         video.size(240,180);
         video.hide();
-
-
 
     }
 
