@@ -451,9 +451,9 @@ function findSafeTrashPosition(trash) {
 function checkCollision(player, trash, padding) {
     return (
         player.x + player.W > trash.x - padding &&
-        player.x < trash.x + (trash.width || 50) + padding &&
+        player.x < trash.x + trash.width + padding &&
         player.y + player.frameH > trash.y - padding &&
-        player.y < trash.y + (trash.height || 50) + padding
+        player.y < trash.y + trash.height + padding
     );
 }
 
@@ -547,19 +547,18 @@ export function pickUpTrash() {
         return true;
     }
 }
+
 function updateHover() {
     hoverTrash = null
 
     // verifica colisão com todos os trashes
-    trashes.forEach((trash, index) => {
+    trashes.forEach((trash) => {
         if (!inventoryItems.includes(trash) && checkCollision(marcio, trash, 50)) {
             hoverTrash = trash;
         }
     });
 
 }
-
-console.log(inventoryItems)
 
 let exitPrompt = null;
 
@@ -653,6 +652,23 @@ window.addEventListener('resize', () => {
         marcio.draw();
     }
 });
+
+function trashCollision() {
+    let blockingTrash = null;
+
+    trashes.forEach(trash => {
+        if (inventoryItems.includes(trash)) return;
+
+        if (checkCollision(marcio, trash, 20)) {
+            blockingTrash = trash;
+        }
+    });
+    console.log(blockingTrash);
+    return blockingTrash;
+}
+
+trashCollision();
+
 
 // ========================================
 // 🚮 ECOPONTOS
@@ -966,9 +982,11 @@ function checkGameOver() {
     if (trashes.length === 0 && inventoryItems.length === 0) {
         if (!gameFinished) {
             console.log("🎉 Parabéns, conseguiste salvar o planeta a tempo!!!");
+
+            winGame();
+
             gameFinished = true;
             victory();
-            winGame();
         }
         return true;
     } else if (planetHealth === 0) {
@@ -988,10 +1006,10 @@ function victory() {
 
     marcio.x = canvas.width / 2 - marcio.W / 2;
     marcio.y = canvas.height / 2 - marcio.frameH / 2;
-    
+
     marcio.dance();
 
-    victoryTimer = setTimeout(() => {
+    setTimeout(() => {
         window.location.href = "/";
     }, 3000);
 }

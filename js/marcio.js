@@ -170,16 +170,13 @@ export class Marcio {
     nextY = Math.max(0, Math.min(nextY, this.canvas.height - spriteHeight));
 
     const treeZones = getTreeZones(this.canvas.width, this.canvas.height);
-    const candidateRect = { x: nextX, y: nextY, width: spriteWidth, height: spriteHeight };
-    if (rectIntersectsAnyZone(candidateRect, treeZones)) {
+    const marcioRect = { x: nextX, y: nextY, width: spriteWidth, height: spriteHeight };
+
+    if (rectIntersectsAnyZone(marcioRect, treeZones)) {
       nextX = prevX;
       nextY = prevY;
     }
-
-    if (nextX === prevX && nextY === prevY) {
-      moving = false;
-    }
-
+    
     this.x = nextX;
     this.y = nextY;
 
@@ -207,11 +204,12 @@ export class Marcio {
       this.ctx.font = "bold 60px 'Press Start 2P'";
       this.ctx.textAlign = "center";
       this.ctx.fillText("YOU SAVED THE PLANET!", this.canvas.width / 2, this.canvas.height - 200);
-      
+
       i = (i + 1) % frames.length;
 
       this.animationId = setTimeout(danceLoop, 300);
     }
     danceLoop();
   }
+  
 }
