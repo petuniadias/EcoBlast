@@ -988,12 +988,7 @@ function victory() {
 
     marcio.x = canvas.width / 2 - marcio.W / 2;
     marcio.y = canvas.height / 2 - marcio.frameH / 2;
-
-    ctx.fillStyle = "red";
-    ctx.font = "bold 60px 'Press Start 2P'";
-    ctx.textAlign = "center";
-    ctx.fillText("YOU WON!", canvas.width / 2, canvas.height - 200);
-
+    
     marcio.dance();
 
     victoryTimer = setTimeout(() => {

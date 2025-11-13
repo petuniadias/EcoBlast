@@ -52,7 +52,7 @@ export class Marcio {
     this.loaded = false;
 
     // velocidade
-    this.speed = 3;
+    this.speed = 5;
 
     // direção que está a ir
     this.currentDirection = 'down';
@@ -195,18 +195,23 @@ export class Marcio {
 
   dance() {
     this.currentAction = "dance";
-    let frames = [3, 5];
+    let frames = ["left", "right"];
     let i = 0;
 
     const danceLoop = () => {
-
-      this.currentFrame = frames[i];
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.currentDirection = frames[i];
       this.draw();
 
+      this.ctx.fillStyle = "white";
+      this.ctx.font = "bold 60px 'Press Start 2P'";
+      this.ctx.textAlign = "center";
+      this.ctx.fillText("YOU SAVED THE PLANET!", this.canvas.width / 2, this.canvas.height - 200);
+      
       i = (i + 1) % frames.length;
+
       this.animationId = setTimeout(danceLoop, 300);
     }
-
     danceLoop();
   }
 }
