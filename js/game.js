@@ -995,6 +995,10 @@ function victory() {
     ctx.fillText("YOU WON!", canvas.width / 2, canvas.height - 200);
 
     marcio.dance();
+
+    victoryTimer = setTimeout(() => {
+        window.location.href = "/";
+    }, 3000);
 }
 
 // ========================================
