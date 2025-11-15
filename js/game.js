@@ -10,6 +10,7 @@ window.addEventListener('load', () => {
 // ========================================
 
 const TRASH_SIZE = 88; // tamanho do lixo
+const INVENTORY_RESERVED_HEIGHT = 220; // reserva zona inferior para o inventário
 let currentScene = "main"; // cena princiapal
 let gameFinished = false;
 
@@ -36,6 +37,83 @@ import { playSound } from './sound.js';
 import { fadeOut } from './main.js';
 
 let marcio = new Marcio(ctx, canvas); // intancia o márcio
+
+// Define resolução de colisão do Márcio contra o lixo
+marcio.setCollisionResolver((nextRect) => {
+    if (currentScene !== 'main') return nextRect; // colisão apenas na floresta
+
+    // Movimento proposto
+    const prevX = marcio.x;
+    const prevY = marcio.y;
+    const dx = nextRect.x - prevX;
+    const dy = nextRect.y - prevY;
+
+    // Retângulo candidato mutável
+    let rx = nextRect.x;
+    let ry = nextRect.y;
+    const rw = nextRect.width;
+    const rh = nextRect.height;
+
+    // Apenas os "pés" do Márcio colidem: uma caixa menor na parte de baixo do sprite
+    const feetH = Math.max(8, Math.floor(rh * 0.35));
+    const feetW = Math.max(10, Math.floor(rw * 0.55));
+    const feetOffsetX = Math.floor((rw - feetW) / 2);
+    const feetOffsetY = Math.floor(rh - feetH);
+
+    const makeFeetRect = (px, py) => ({ x: px + feetOffsetX, y: py + feetOffsetY, width: feetW, height: feetH });
+
+    // Constrói AABBs dos lixos no mapa (exclui itens no inventário ou ainda sem tamanho)
+    const obstacles = trashes
+        .filter(t => !inventoryItems.includes(t))
+        .map(t => ({
+            x: t.x,
+            y: t.y,
+            width: t.width || TRASH_SIZE,
+            height: t.height || TRASH_SIZE
+        }))
+        .filter(b => Number.isFinite(b.x) && Number.isFinite(b.y));
+
+    // Funções auxiliares
+    const overlaps = (a, b) => (
+        a.x < b.x + b.width && a.x + a.width > b.x &&
+        a.y < b.y + b.height && a.y + a.height > b.y
+    );
+
+    // Itera algumas vezes para resolver com múltiplos obstáculos se necessário
+    for (let pass = 0; pass < 2; pass++) {
+        for (const b of obstacles) {
+            const aFeet = makeFeetRect(rx, ry);
+            if (!overlaps(aFeet, b)) continue;
+
+            // Resolve no eixo dominante com base no vetor de movimento, ajustando a posição pelos "pés"
+            if (Math.abs(dx) > Math.abs(dy)) {
+                // Resolver pelo eixo X
+                if (dx > 0) {
+                    // encosta à esquerda do obstáculo
+                    const newFeetX = b.x - feetW;
+                    rx = newFeetX - feetOffsetX;
+                } else if (dx < 0) {
+                    // encosta à direita do obstáculo
+                    const newFeetX = b.x + b.width;
+                    rx = newFeetX - feetOffsetX;
+                }
+            } else if (Math.abs(dy) > 0) {
+                // Resolver pelo eixo Y
+                if (dy > 0) {
+                    // vindo de cima para baixo: encosta acima do obstáculo
+                    const newFeetY = b.y - feetH;
+                    ry = newFeetY - (rh - feetH);
+                } else if (dy < 0) {
+                    // vindo de baixo para cima: encosta abaixo do obstáculo
+                    const newFeetY = b.y + b.height;
+                    ry = newFeetY - (rh - feetH);
+                }
+            }
+        }
+    }
+
+    return { x: rx, y: ry, width: rw, height: rh };
+});
 
 const STATS_KEY = 'ecoDashStats';
 const defaultStats = {
@@ -346,6 +424,49 @@ function getTreeZonesForCanvas() {
     return getTreeZones(canvas.width, canvas.height);
 }
 
+function getMl5ReservedRect() {
+    try {
+        const container = document.getElementById('ml5-video-container');
+        if (!container) return null;
+        const cRect = canvas.getBoundingClientRect();
+        const vRect = container.getBoundingClientRect();
+        return {
+            x: Math.max(0, Math.floor(vRect.left - cRect.left)),
+            y: Math.max(0, Math.floor(vRect.top - cRect.top)),
+            width: Math.floor(vRect.width || 240),
+            height: Math.floor(vRect.height || 180)
+        };
+    } catch {
+        return null;
+    }
+}
+
+function getReservedRects() {
+    const reserved = [];
+    // Zona do inventário (parte de baixo do ecrã)
+    reserved.push({
+        x: 0,
+        y: Math.max(0, canvas.height - INVENTORY_RESERVED_HEIGHT),
+        width: canvas.width,
+        height: INVENTORY_RESERVED_HEIGHT
+    });
+
+    // Zona da câmara ML5/p5 (se existir)
+    const ml5Rect = getMl5ReservedRect();
+    if (ml5Rect) reserved.push(ml5Rect);
+
+    // Zona inicial do Márcio (evitar spawn por baixo do jogador ao iniciar)
+    try {
+        const mw = Math.max(40, marcio?.W || 0);
+        const mh = Math.max(60, marcio?.frameH || 0);
+        const mx = Math.max(0, Math.floor(marcio?.x ?? (canvas.width / 2 - mw / 2)));
+        const my = Math.max(0, Math.floor(marcio?.y ?? 250));
+        reserved.push({ x: mx, y: my, width: mw, height: mh });
+    } catch {}
+
+    return reserved;
+}
+
 function rectanglesOverlap(a, b) {
     return (
         a.x < b.x + b.width &&
@@ -355,7 +476,7 @@ function rectanglesOverlap(a, b) {
     );
 }
 
-function generateCandidateRect(width, height, zones) {
+function generateCandidateRect(width, height, zones, reservedRects) {
     const usableWidth = Math.max(0, canvas.width - TRASH_SPAWN_MARGIN * 2 - width);
     const usableHeight = Math.max(0, canvas.height - TRASH_SPAWN_MARGIN * 2 - height);
     const candidate = {
@@ -369,6 +490,12 @@ function generateCandidateRect(width, height, zones) {
         return null;
     }
 
+    // evitar zonas reservadas (inventário, câmara ML5)
+    if (Array.isArray(reservedRects)) {
+        const hitReserved = reservedRects.some(r => rectanglesOverlap(candidate, r));
+        if (hitReserved) return null;
+    }
+
     return candidate;
 }
 
@@ -376,9 +503,10 @@ function findSafeTrashPosition(trash) {
     const width = trash.width || trash.img?.width || TRASH_SIZE;
     const height = trash.height || trash.img?.height || TRASH_SIZE;
     const zones = getTreeZonesForCanvas();
+    const reservedRects = getReservedRects();
 
     for (let attempt = 0; attempt < MAX_POSITION_ATTEMPTS; attempt++) {
-        const candidate = generateCandidateRect(width, height, zones);
+        const candidate = generateCandidateRect(width, height, zones, reservedRects);
         if (!candidate) continue;
 
         const overlaps = trashes.some(other => {
@@ -425,7 +553,8 @@ function findSafeTrashPosition(trash) {
     const maxXLimit = Math.max(TRASH_SPAWN_MARGIN, canvas.width - width - TRASH_SPAWN_MARGIN);
 
     for (let offset = 0; offset < others.length + 6; offset++) {
-        if (!rectIntersectsAnyZone(fallbackRect, zones)) {
+        const hitsReserved = reservedRects && reservedRects.some(r => rectanglesOverlap(fallbackRect, r));
+        if (!rectIntersectsAnyZone(fallbackRect, zones) && !hitsReserved) {
             const overlaps = others.some(other => {
                 return rectanglesOverlap(fallbackRect, {
                     x: other.x,
