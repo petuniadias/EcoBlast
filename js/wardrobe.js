@@ -338,7 +338,7 @@ function drawEquippedBadge(preview) {
   ctx.font = "16px 'Press Start 2P'";
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('EQUIPADO', preview.x + preview.size / 2, preview.y - 26);
+  ctx.fillText('EQUIPPED', preview.x + preview.size / 2, preview.y - 26);
   ctx.restore();
 }
 
@@ -361,13 +361,13 @@ function drawMissionBox(outfit, missionState) {
   ctx.font = "18px 'Press Start 2P'";
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'left';
-  ctx.fillText('MISSÃO', innerX, cursorY);
+  ctx.fillText('MISSION', innerX, cursorY);
   cursorY += 40;
 
   ctx.font = "14px 'Press Start 2P'";
 
   if (!outfit.mission) {
-    wrapText('Disponível desde o início.', missionBox.w - 48).forEach(line => {
+    wrapText('Available from the start.', missionBox.w - 48).forEach(line => {
       ctx.fillText(line, innerX, cursorY);
       cursorY += 28;
     });
@@ -517,12 +517,12 @@ function handleClick(event) {
     const outfit = OUTFITS[currentIndex];
     const missionState = getMissionState(outfit, stats);
     if (missionState.locked) {
-      setFeedback('Mission still incompleted!', 'error');
+      setFeedback('Mission not completed yet!', 'error');
       return;
     }
     equippedOutfitId = outfit.id;
   sessionStorage.setItem('selectedOutfit', equippedOutfitId);
-    setFeedback('Equipped clothing!', 'success');
+    setFeedback('Outfit equipped!', 'success');
   }
 }
 
@@ -555,12 +555,12 @@ function handleKeyDown(event) {
     const outfit = OUTFITS[currentIndex];
     const missionState = getMissionState(outfit, stats);
     if (missionState.locked) {
-      setFeedback('Mission still incompleted!', 'error');
+      setFeedback('Mission not completed yet!', 'error');
       return;
     }
     equippedOutfitId = outfit.id;
   sessionStorage.setItem('selectedOutfit', equippedOutfitId);
-    setFeedback('Equipped clothing!', 'success');
+    setFeedback('Outfit equipped!', 'success');
   } else if (event.key === 'Escape') {
     window.location.href = MENU_URL;
   }
