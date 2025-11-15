@@ -384,10 +384,10 @@ function drawMissionBox(outfit, missionState) {
 
   if (missionState.locked) {
     ctx.fillStyle = '#ff9b4a';
-    ctx.fillText(`Progresso: ${missionState.progress}/${missionState.required}`, innerX, cursorY);
+    ctx.fillText(`Progress: ${missionState.progress}/${missionState.required}`, innerX, cursorY);
   } else {
     ctx.fillStyle = '#53d98a';
-    ctx.fillText('Missão concluída!', innerX, cursorY);
+    ctx.fillText('Mission completed!', innerX, cursorY);
   }
 
   ctx.restore();
@@ -449,7 +449,7 @@ function drawButtons(missionState) {
     const groupLeft = Math.min(confirm.x, cancel.x);
     const groupRight = Math.max(confirm.x + confirm.w, cancel.x + cancel.w);
     const tipX = (groupLeft + groupRight) / 2;
-    ctx.fillText('Completa a missão para desbloquear!', tipX, tipY);
+    ctx.fillText('Complete mission to unlock!', tipX, tipY);
     ctx.restore();
   }
 }
@@ -517,12 +517,12 @@ function handleClick(event) {
     const outfit = OUTFITS[currentIndex];
     const missionState = getMissionState(outfit, stats);
     if (missionState.locked) {
-      setFeedback('Missão ainda incompleta!', 'error');
+      setFeedback('Mission still incompleted!', 'error');
       return;
     }
     equippedOutfitId = outfit.id;
   sessionStorage.setItem('selectedOutfit', equippedOutfitId);
-    setFeedback('Roupa equipada!', 'success');
+    setFeedback('Equipped clothing!', 'success');
   }
 }
 
@@ -555,12 +555,12 @@ function handleKeyDown(event) {
     const outfit = OUTFITS[currentIndex];
     const missionState = getMissionState(outfit, stats);
     if (missionState.locked) {
-      setFeedback('Missão ainda incompleta!', 'error');
+      setFeedback('Mission still incompleted!', 'error');
       return;
     }
     equippedOutfitId = outfit.id;
   sessionStorage.setItem('selectedOutfit', equippedOutfitId);
-    setFeedback('Roupa equipada!', 'success');
+    setFeedback('Equipped clothing!', 'success');
   } else if (event.key === 'Escape') {
     window.location.href = MENU_URL;
   }

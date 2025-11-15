@@ -9,8 +9,9 @@ window.addEventListener('load', () => {
 // 🎮 CONFIGURAÇÕES GERAIS
 // ========================================
 
-const trashSize = 88; // tamanho do lixo
+const TRASH_SIZE = 88; // tamanho do lixo
 let currentScene = "main"; // cena princiapal
+let gameFinished = false;
 
 // carregar as imagens
 
@@ -30,8 +31,10 @@ function loadImage(src) {
 import { Marcio } from './marcio.js';
 import { canvas, ctx } from './main.js';
 import { getOutfitsReadyToUnlock, markOutfitUnlocked } from './outfits.js';
-import { isPlanetDead } from './planet.js';
+// import { isPlanetDead } from './planet.js';
 import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
+import { playSound } from './sound.js';
+
 let marcio = new Marcio(ctx, canvas); // intancia o márcio
 
 const STATS_KEY = 'ecoDashStats';
@@ -41,8 +44,6 @@ const defaultStats = {
     trashSortedWrong: 0,
     gamesWon: parseInt(sessionStorage.getItem('wins')) || 0
 };
-
-let gameFinished = false;
 
 const TRASH_SPAWN_MARGIN = 80;
 const MAX_POSITION_ATTEMPTS = 150;
@@ -169,6 +170,7 @@ exitBtn?.addEventListener('click', () => {
 // ========================================
 // 🌏 ESTADO DO PLANETA
 // ========================================
+
 let planetHealth = 100;
 const maxHealth = 100;
 
@@ -202,10 +204,9 @@ function drawHealth() {
 }
 
 function removeHealth(amount)  {
-    if (!checkGameOver()) {
+    if (!checkGameFinished()) {
         planetHealth -= amount;
     }
-
 }
 
 // ========================================
@@ -220,7 +221,6 @@ function showMain() {
     ecopontos.style.display = "block";
     canvas.style.backgroundImage = 'url("/assets/images/FLORESTA.svg")';
     menuBtn.style.display = "block";
-
 }
 
 ecopontos.addEventListener('click', () => {
@@ -245,6 +245,8 @@ function showEcopontos() {
 
 // GAME OVER
 function showGameOver() {
+    playSound("../assets/sound/gameOverSound.wav");
+    
     currentScene = "gameOver";
 
     exitBtn.style.display = "none";
@@ -252,7 +254,7 @@ function showGameOver() {
     ecopontos.style.display = "none";
     drawGameOver();
 
-    gameOverTimer = setTimeout(() => {
+    setTimeout(() => {
         window.location.href = "/";
     }, 3000);
 }
@@ -362,8 +364,8 @@ function generateCandidateRect(width, height, zones) {
 }
 
 function findSafeTrashPosition(trash) {
-    const width = trash.width || trash.img?.width || trashSize;
-    const height = trash.height || trash.img?.height || trashSize;
+    const width = trash.width || trash.img?.width || TRASH_SIZE;
+    const height = trash.height || trash.img?.height || TRASH_SIZE;
     const zones = getTreeZonesForCanvas();
 
     for (let attempt = 0; attempt < MAX_POSITION_ATTEMPTS; attempt++) {
@@ -476,10 +478,10 @@ function drawInventory() {
             // desenha o lixo dentro do slot
             ctx.drawImage(
                 trash.img,
-                slot.x - trashSize / 2,
-                slot.y - trashSize / 2,
-                trashSize,
-                trashSize
+                slot.x - TRASH_SIZE / 2,
+                slot.y - TRASH_SIZE / 2,
+                TRASH_SIZE,
+                TRASH_SIZE
             );
 
         }
@@ -489,7 +491,6 @@ function drawInventory() {
 export const inventoryItems = [];
 
 canvas.addEventListener("click", (e) => {
-    if (gameFinished || isPlanetDead()) return;
     const mouseX = e.clientX;
     const mouseY = e.clientY;
 
@@ -503,10 +504,10 @@ canvas.addEventListener("click", (e) => {
     inventoryItems.forEach((trash, index) => {
         const slot = slots[index];
         if (
-            mouseX >= slot.x - trashSize/2 &&
-            mouseX <= slot.x + trashSize/2 &&
-            mouseY >= slot.y - trashSize/2 &&
-            mouseY <= slot.y + trashSize/2
+            mouseX >= slot.x - TRASH_SIZE/2 &&
+            mouseX <= slot.x + TRASH_SIZE/2 &&
+            mouseY >= slot.y - TRASH_SIZE/2 &&
+            mouseY <= slot.y + TRASH_SIZE/2
         ) {
             // Ao clicar num item do inventário devolve ao mapa numa posição segura
             const position = findSafeTrashPosition(trash);
@@ -521,7 +522,6 @@ canvas.addEventListener("click", (e) => {
 // adiciona ao inventario quando carrega na tecla "e"
 
 window.addEventListener("keydown", (e) => {
-    if (gameFinished || isPlanetDead()) return;
     if (exitPrompt) {
         if (e.key === "Escape") {
             closeExitPrompt();
@@ -540,6 +540,7 @@ export let hoverTrash = null;
 
 export function pickUpTrash() {
     if (hoverTrash) {
+        playSound("../assets/sound/pickUpTrash.mp3");
         inventoryItems.push(hoverTrash);
         incrementStat('trashCollected');
         console.log("Apanhou o lixo:", hoverTrash.name);
@@ -653,23 +654,6 @@ window.addEventListener('resize', () => {
     }
 });
 
-function trashCollision() {
-    let blockingTrash = null;
-
-    trashes.forEach(trash => {
-        if (inventoryItems.includes(trash)) return;
-
-        if (checkCollision(marcio, trash, 20)) {
-            blockingTrash = trash;
-        }
-    });
-    console.log(blockingTrash);
-    return blockingTrash;
-}
-
-trashCollision();
-
-
 // ========================================
 // 🚮 ECOPONTOS
 // ========================================
@@ -722,7 +706,6 @@ let offsetX = 0;
 let offsetY = 0;
 
 canvas.addEventListener('mousedown', (e) => {
-    if (gameFinished || isPlanetDead()) return;
     if (exitPrompt) return;
     if (currentScene !== "ecopontos") return;
 
@@ -733,32 +716,29 @@ canvas.addEventListener('mousedown', (e) => {
     inventoryItems.forEach((trash, index) => {
         const slot = slots[index];
         if (
-            mouseX >= slot.x - trashSize / 2 &&
-            mouseX <= slot.x + trashSize / 2 &&
-            mouseY >= slot.y - trashSize / 2 &&
-            mouseY <= slot.y + trashSize / 2
+            mouseX >= slot.x - TRASH_SIZE / 2 &&
+            mouseX <= slot.x + TRASH_SIZE / 2 &&
+            mouseY >= slot.y - TRASH_SIZE / 2 &&
+            mouseY <= slot.y + TRASH_SIZE / 2
         ) {
             dragItem = trash;
             dragIndex = index;
 
-            dragItem.x = slot.x - trashSize / 2;
-            dragItem.y = slot.y - trashSize / 2;
+            dragItem.x = slot.x - TRASH_SIZE / 2;
+            dragItem.y = slot.y - TRASH_SIZE / 2;
 
-            offsetX = trashSize / 2;
-            offsetY = trashSize / 2;
+            offsetX = TRASH_SIZE / 2;
+            offsetY = TRASH_SIZE / 2;
 
             if (exitPrompt) return;
             // retira o item do inventário
             inventoryItems.splice(index, 1);
         }
-
-
     });
 });
 
 
 canvas.addEventListener('mousemove', (e) => {
-    if (gameFinished || isPlanetDead()) return;
     if (currentScene !== "ecopontos" || !dragItem) return;
 
     const mouseX = e.clientX;
@@ -769,7 +749,6 @@ canvas.addEventListener('mousemove', (e) => {
 });
 
 canvas.addEventListener('mouseup', (e) => {
-    if (gameFinished || isPlanetDead()) return;
     if (exitPrompt) return;
     if (currentScene !== "ecopontos" || !dragItem) return;
 
@@ -790,6 +769,7 @@ canvas.addEventListener('mouseup', (e) => {
 
     if (bin) {
         if (dragItem.bin === bin.bin) {
+            playSound("../assets/sound/correct.wav");
             console.log(`✅ Correto! ${dragItem.name} foi colocado no ecoponto ${bin.bin}`);
             // Estatísticas + remoção
             incrementStat('trashSortedCorrect');
@@ -799,14 +779,15 @@ canvas.addEventListener('mouseup', (e) => {
             const trashIndex = trashes.indexOf(dragItem);
             if (trashIndex > -1) trashes.splice(trashIndex, 1);
         } else {
+            playSound("../assets/sound/incorrect.wav");
             console.log(`❌ Errado! ${dragItem.name} não pertence ao ecoponto ${bin.bin}`);
             incrementStat('trashSortedWrong');
             removeHealth(5);
             // devolve ao inventário na posição original
             inventoryItems.splice(dragIndex, 0, dragItem);
             if (slots[dragIndex]) {
-                dragItem.x = slots[dragIndex].x - trashSize / 2;
-                dragItem.y = slots[dragIndex].y - trashSize / 2;
+                dragItem.x = slots[dragIndex].x - TRASH_SIZE / 2;
+                dragItem.y = slots[dragIndex].y - TRASH_SIZE / 2;
             }
         }
     } else {
@@ -826,13 +807,15 @@ function drawdragItem() {
             dragItem.img,
             dragItem.x,
             dragItem.y,
-            trashSize,
-            trashSize
+            TRASH_SIZE,
+            TRASH_SIZE
         );
         console.log("X:", dragItem.x, "Y:", dragItem.y);
     }
 }
 
+// exit prompt -- verificar se 
+// o utilizador quer sair do jogo
 function drawExitPrompt() {
     if (!exitPrompt) return;
 
@@ -944,7 +927,7 @@ function winGame() {
 // ========================================
 export function startGame() {
     trashes.forEach(trash => {
-        trash.width = trash.height = trashSize; // define tamanho fixo
+        trash.width = trash.height = TRASH_SIZE; // define tamanho fixo
 
         if (!trash.img) {
             loadImage(trash.image)
@@ -978,26 +961,24 @@ export function startGame() {
 
 }
 
-function checkGameOver() {
-    if (trashes.length === 0 && inventoryItems.length === 0) {
-        if (!gameFinished) {
-            console.log("🎉 Parabéns, conseguiste salvar o planeta a tempo!!!");
-
-            winGame();
-
-            gameFinished = true;
-            victory();
-        }
-        return true;
-    } else if (planetHealth === 0) {
+function checkGameFinished() {
+    if (planetHealth === 0) {
         console.log("😔 Perdeste! Não conseguiste salvar o planeta a tempo...");
         showGameOver();
         return true;
-    }
+    } else if (trashes.length === 0 && inventoryItems.length === 0) {
+        // if (/*!gameFinished*/) {
+            console.log("🎉 Parabéns, conseguiste salvar o planeta a tempo!!!");
+            winGame();
+            // gameFinished = true;
+            victory();
+        return true;
+    } 
     return false;
 }
 
 function victory() {
+    playSound("../assets/sound/winGame.mp3");
     currentScene = "victory";
 
     exitBtn.style.display = "none";
@@ -1011,7 +992,7 @@ function victory() {
 
     setTimeout(() => {
         window.location.href = "/";
-    }, 3000);
+    }, 10000);
 }
 
 // ========================================
@@ -1019,15 +1000,9 @@ function victory() {
 // ========================================
 
 function render() {
-    if (gameFinished) return;
-    if (isPlanetDead()) {
-        gameFinished = true;
-        return;
-    }
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (checkGameOver()) {
-        victory();
+    if (checkGameFinished()) {
         return;
     }
 
@@ -1042,8 +1017,6 @@ function render() {
         drawInventory();
         drawdragItem();
         drawHealth();
-    } else if (currentScene === "victory") {
-        // Márcio já desenhado em victory();
     }
 
     drawNotifications();
