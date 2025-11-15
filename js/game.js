@@ -1164,7 +1164,7 @@ function render() {
 function camToggle() {
     const camDisabled = new Image();
     camDisabled.src = "../assets/images/NO CAMARA.svg";
-    camDisabled.style.display = "none";
+    // camDisabled.style.display = "none";
 
     const camActive = new Image();
     camActive.src = "../assets/images/CAMARA.svg";
@@ -1189,3 +1189,5 @@ function camToggle() {
 }
 
 camToggle();
+
+
