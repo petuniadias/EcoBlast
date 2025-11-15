@@ -18,7 +18,7 @@ export const OUTFITS = [
         mission: {
             stat: 'trashCollected',
             required: 5,
-            description: 'Apanha 5 lixos.'
+            description: 'Collect 5 pieces of trash.'
         }
     },
     {
@@ -29,7 +29,7 @@ export const OUTFITS = [
         mission: {
             stat: 'trashSortedCorrect',
             required: 10,
-            description: 'Recicla 10 lixos corretamente.'
+            description: 'Recycle 10 pieces of trash correctly.'
         }
     },
     {
@@ -40,7 +40,7 @@ export const OUTFITS = [
         mission: {
             stat: 'trashCollected',
             required: 20,
-            description: 'Apanha 20 lixos ao todo.'
+            description: 'Collect 20 pieces of trash in total.'
         }
     },
     {
@@ -51,7 +51,7 @@ export const OUTFITS = [
         mission: {
             stat: 'trashSortedCorrect',
             required: 25,
-            description: 'Recicla 25 lixos corretamente.'
+            description: 'Recycle 25 pieces of trash correctly.'
         }
     },
     {
@@ -62,7 +62,7 @@ export const OUTFITS = [
         mission: {
             stat: 'gamesWon',
             required: 3,
-            description: 'Ganha 3 jogos.'
+            description: 'Win 3 games.'
         }
     },
     {
@@ -73,7 +73,7 @@ export const OUTFITS = [
         mission: {
             stat: 'gamesWon',
             required: 6,
-            description: 'Ganha 6 jogos.'
+            description: 'Win 6 games.'
         }
     }
 ];
