@@ -456,6 +456,15 @@ function getReservedRects() {
     const ml5Rect = getMl5ReservedRect();
     if (ml5Rect) reserved.push(ml5Rect);
 
+    // Zona inicial do Márcio (evitar spawn por baixo do jogador ao iniciar)
+    try {
+        const mw = Math.max(40, marcio?.W || 0);
+        const mh = Math.max(60, marcio?.frameH || 0);
+        const mx = Math.max(0, Math.floor(marcio?.x ?? (canvas.width / 2 - mw / 2)));
+        const my = Math.max(0, Math.floor(marcio?.y ?? 250));
+        reserved.push({ x: mx, y: my, width: mw, height: mh });
+    } catch {}
+
     return reserved;
 }
 
@@ -545,7 +554,8 @@ function findSafeTrashPosition(trash) {
     const maxXLimit = Math.max(TRASH_SPAWN_MARGIN, canvas.width - width - TRASH_SPAWN_MARGIN);
 
     for (let offset = 0; offset < others.length + 6; offset++) {
-        if (!rectIntersectsAnyZone(fallbackRect, zones)) {
+        const hitsReserved = reservedRects && reservedRects.some(r => rectanglesOverlap(fallbackRect, r));
+        if (!rectIntersectsAnyZone(fallbackRect, zones) && !hitsReserved) {
             const overlaps = others.some(other => {
                 return rectanglesOverlap(fallbackRect, {
                     x: other.x,
