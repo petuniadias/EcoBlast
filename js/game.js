@@ -1,4 +1,4 @@
-import { initML5 } from './ml5.js';
+import { initML5, turnCamOn, turnCamOff } from './ml5.js';
 
 
 window.addEventListener('load', () => {
@@ -31,7 +31,6 @@ function loadImage(src) {
 import { Marcio } from './marcio.js';
 import { canvas, ctx } from './main.js';
 import { getOutfitsReadyToUnlock, markOutfitUnlocked } from './outfits.js';
-// import { isPlanetDead } from './planet.js';
 import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
 import { playSound } from './sound.js';
 import { fadeOut } from './main.js';
@@ -977,11 +976,9 @@ function checkGameFinished() {
         showGameOver();
         return true;
     } else if (trashes.length === 0 && inventoryItems.length === 0) {
-        // if (/*!gameFinished*/) {
-            console.log("🎉 Parabéns, conseguiste salvar o planeta a tempo!!!");
-            winGame();
-            // gameFinished = true;
-            victory();
+        console.log("🎉 Parabéns, conseguiste salvar o planeta a tempo!!!");
+        winGame();
+        victory();
         return true;
     } 
     return false;
@@ -1034,4 +1031,33 @@ function render() {
     requestAnimationFrame(render);
 }
 
+//camara
 
+function camToggle() {
+    const camDisabled = new Image();
+    camDisabled.src = "../assets/images/NO CAMARA.svg";
+    camDisabled.style.display = "none";
+
+    const camActive = new Image();
+    camActive.src = "../assets/images/CAMARA.svg";
+    camDisabled.style.display = "block";
+    camActive.classList.add("camara");
+    camDisabled.classList.add("camara");
+
+    document.body.appendChild(camActive);
+    document.body.appendChild(camDisabled);
+
+    camActive.addEventListener("click", () => {
+        camActive.style.display = "none";
+        camDisabled.style.display = "block";
+        turnCamOff();
+    });
+
+    camDisabled.addEventListener("click", () => {
+        camDisabled.style.display = "none";
+        camActive.style.display = "block";
+        turnCamOn();
+    });
+}
+
+camToggle();
