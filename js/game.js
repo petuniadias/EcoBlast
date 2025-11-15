@@ -54,14 +54,22 @@ marcio.setCollisionResolver((nextRect) => {
     const rw = nextRect.width;
     const rh = nextRect.height;
 
+    // Apenas os "pés" do Márcio colidem: uma caixa menor na parte de baixo do sprite
+    const feetH = Math.max(8, Math.floor(rh * 0.35));
+    const feetW = Math.max(10, Math.floor(rw * 0.55));
+    const feetOffsetX = Math.floor((rw - feetW) / 2);
+    const feetOffsetY = Math.floor(rh - feetH);
+
+    const makeFeetRect = (px, py) => ({ x: px + feetOffsetX, y: py + feetOffsetY, width: feetW, height: feetH });
+
     // Constrói AABBs dos lixos no mapa (exclui itens no inventário ou ainda sem tamanho)
     const obstacles = trashes
         .filter(t => !inventoryItems.includes(t))
         .map(t => ({
             x: t.x,
             y: t.y,
-            width: t.width || trashSize,
-            height: t.height || trashSize
+            width: t.width || TRASH_SIZE,
+            height: t.height || TRASH_SIZE
         }))
         .filter(b => Number.isFinite(b.x) && Number.isFinite(b.y));
 
@@ -74,30 +82,31 @@ marcio.setCollisionResolver((nextRect) => {
     // Itera algumas vezes para resolver com múltiplos obstáculos se necessário
     for (let pass = 0; pass < 2; pass++) {
         for (const b of obstacles) {
-            // Área ativa de colisão do Márcio
-            // Regra pedida: quando a mover para cima (dy < 0),
-            // considerar colisão apenas da metade de baixo do boneco
-            let a = { x: rx, y: ry, width: rw, height: rh };
-            if (dy < 0) {
-                const frac = 0.5; // metade inferior
-                a = { x: rx, y: ry + rh * (1 - frac), width: rw, height: rh * frac };
-            }
-            if (!overlaps(a, b)) continue;
+            const aFeet = makeFeetRect(rx, ry);
+            if (!overlaps(aFeet, b)) continue;
 
-            // Decide eixo principal com base no vetor de movimento
+            // Resolve no eixo dominante com base no vetor de movimento, ajustando a posição pelos "pés"
             if (Math.abs(dx) > Math.abs(dy)) {
                 // Resolver pelo eixo X
                 if (dx > 0) {
-                    rx = b.x - rw; // encosta à esquerda do obstáculo
+                    // encosta à esquerda do obstáculo
+                    const newFeetX = b.x - feetW;
+                    rx = newFeetX - feetOffsetX;
                 } else if (dx < 0) {
-                    rx = b.x + b.width; // encosta à direita
+                    // encosta à direita do obstáculo
+                    const newFeetX = b.x + b.width;
+                    rx = newFeetX - feetOffsetX;
                 }
             } else if (Math.abs(dy) > 0) {
                 // Resolver pelo eixo Y
                 if (dy > 0) {
-                    ry = b.y - rh; // encosta acima
+                    // vindo de cima para baixo: encosta acima do obstáculo
+                    const newFeetY = b.y - feetH;
+                    ry = newFeetY - (rh - feetH);
                 } else if (dy < 0) {
-                    ry = b.y + b.height; // encosta abaixo
+                    // vindo de baixo para cima: encosta abaixo do obstáculo
+                    const newFeetY = b.y + b.height;
+                    ry = newFeetY - (rh - feetH);
                 }
             }
         }
