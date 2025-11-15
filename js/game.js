@@ -10,6 +10,7 @@ window.addEventListener('load', () => {
 // ========================================
 
 const TRASH_SIZE = 88; // tamanho do lixo
+const INVENTORY_RESERVED_HEIGHT = 220; // reserva zona inferior para o inventário
 let currentScene = "main"; // cena princiapal
 let gameFinished = false;
 
@@ -424,6 +425,40 @@ function getTreeZonesForCanvas() {
     return getTreeZones(canvas.width, canvas.height);
 }
 
+function getMl5ReservedRect() {
+    try {
+        const container = document.getElementById('ml5-video-container');
+        if (!container) return null;
+        const cRect = canvas.getBoundingClientRect();
+        const vRect = container.getBoundingClientRect();
+        return {
+            x: Math.max(0, Math.floor(vRect.left - cRect.left)),
+            y: Math.max(0, Math.floor(vRect.top - cRect.top)),
+            width: Math.floor(vRect.width || 240),
+            height: Math.floor(vRect.height || 180)
+        };
+    } catch {
+        return null;
+    }
+}
+
+function getReservedRects() {
+    const reserved = [];
+    // Zona do inventário (parte de baixo do ecrã)
+    reserved.push({
+        x: 0,
+        y: Math.max(0, canvas.height - INVENTORY_RESERVED_HEIGHT),
+        width: canvas.width,
+        height: INVENTORY_RESERVED_HEIGHT
+    });
+
+    // Zona da câmara ML5/p5 (se existir)
+    const ml5Rect = getMl5ReservedRect();
+    if (ml5Rect) reserved.push(ml5Rect);
+
+    return reserved;
+}
+
 function rectanglesOverlap(a, b) {
     return (
         a.x < b.x + b.width &&
@@ -433,7 +468,7 @@ function rectanglesOverlap(a, b) {
     );
 }
 
-function generateCandidateRect(width, height, zones) {
+function generateCandidateRect(width, height, zones, reservedRects) {
     const usableWidth = Math.max(0, canvas.width - TRASH_SPAWN_MARGIN * 2 - width);
     const usableHeight = Math.max(0, canvas.height - TRASH_SPAWN_MARGIN * 2 - height);
     const candidate = {
@@ -447,6 +482,12 @@ function generateCandidateRect(width, height, zones) {
         return null;
     }
 
+    // evitar zonas reservadas (inventário, câmara ML5)
+    if (Array.isArray(reservedRects)) {
+        const hitReserved = reservedRects.some(r => rectanglesOverlap(candidate, r));
+        if (hitReserved) return null;
+    }
+
     return candidate;
 }
 
@@ -454,9 +495,10 @@ function findSafeTrashPosition(trash) {
     const width = trash.width || trash.img?.width || TRASH_SIZE;
     const height = trash.height || trash.img?.height || TRASH_SIZE;
     const zones = getTreeZonesForCanvas();
+    const reservedRects = getReservedRects();
 
     for (let attempt = 0; attempt < MAX_POSITION_ATTEMPTS; attempt++) {
-        const candidate = generateCandidateRect(width, height, zones);
+        const candidate = generateCandidateRect(width, height, zones, reservedRects);
         if (!candidate) continue;
 
         const overlaps = trashes.some(other => {
