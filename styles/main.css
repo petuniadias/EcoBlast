@@ -7,9 +7,50 @@ html, body {
   }
 
 #myCanvas {
-    background-image: url("/assets/images/FLORESTA.svg");
-    background-size: cover;
-    background-position: center;
+  background-image: url("../assets/images/FLORESTA.svg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* HELP PAGE PANEL */
+.help-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(320px, 50vw, 640px);
+  background: #2c2c2c; /* dark body */
+  border: 8px solid #9d9d9d; /* light grey border similar to screenshot */
+  box-shadow: 0 0 0 4px #5b5b5b; /* second inner frame */
+  padding: 40px 48px 36px;
+  color: #fff;
+  font-family: 'Press Start 2P', system-ui, monospace;
+  line-height: 1.6;
+  image-rendering: pixelated;
+}
+
+.help-title {
+  margin: 0 0 32px;
+  text-align: center;
+  font-size: 40px;
+  letter-spacing: 2px;
+}
+
+.help-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.help-list li + li { margin-top: 20px; }
+
+.help-label { color: #ffffff; }
+
+@media (max-width: 900px) {
+  .help-panel { width: 80vw; padding: 32px 32px 28px; }
+  .help-title { font-size: 32px; }
+  .help-list { font-size: 12px; }
 }
 
 /* MENU BUTTON */
@@ -82,4 +123,11 @@ html, body {
   border: 2px solid red;
   top: 30px;
   left: 9px;
+}
+
+#ml5-video-container {
+    position: absolute;
+    top: 10px;
+    left: 260px;
+    z-index: 10; 
 }

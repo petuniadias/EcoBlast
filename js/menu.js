@@ -1,6 +1,8 @@
 import { canvas, ctx } from './main.js';
 
-/* SPRITE DO PLANETA */
+// ========================================
+// 🌎 SPRITE DO PLANETA
+// ========================================
 
 const sprite = new Image();
 sprite.src = './assets/images/PLANET_mov.svg';
@@ -22,15 +24,19 @@ const menuItems = items.map((text, i) => ({
 }));
 
 
-// renderiza o MENU
-function drawFrame() {
+// ========================================
+// 🚀 RENDERIZAÇÃO DO MENU
+// ========================================
+
+function drawMenu() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const centerX = canvas.width / 2;
   const centerY = canvas.height / 2;
 
-    // espaçamento entre o planeta e os títulos
+  // espaçamento entre o planeta e os títulos
   const spacing = 30;
+  
   let maxTextWidth = 0;
   const totalWidth = planetW + spacing + maxTextWidth;
   const startX = (canvas.width - totalWidth - planetW) / 2;
@@ -41,13 +47,11 @@ function drawFrame() {
   if (sprite.complete && sprite.naturalHeight) {
     const sx = X, sy = Y + currentFrame * STEP;
     ctx.drawImage(sprite, sx, sy, planetW, planetH, planetX, planetY, planetW, planetH);
-  } else if (planet.complete) {
-    ctx.drawImage(planet, canvas.width / 2 - planet.width / 2, canvas.height / 2 - planet.height / 2);
   }
 
-  /* TÍTULOS DO MENU */
-
-    // espaçamento entre os títulos
+// ========================================
+// 🖌️ ESTILOS DOS BOTÕES
+// ========================================
 
   const lineHeight = 50;
   
@@ -74,10 +78,10 @@ sprite.onload = () => {
 
   setInterval(() => {
     currentFrame = (currentFrame + 1) % frames;
-    drawFrame();
+    drawMenu();
   }, 1000 / FPS);
 
-  drawFrame();
+  drawMenu();
 };
 
 canvas.addEventListener('mousemove', e => {
@@ -99,21 +103,24 @@ canvas.addEventListener('mousemove', e => {
   // Muda o cursor do canvas
   canvas.style.cursor = hovering ? 'pointer' : 'default';
   
-  drawFrame();
+  drawMenu();
 });
 
+// ========================================
+// 🖱️ REDIRECIONAMENTO PARA PÁGINAS
+// ========================================
 
-// redirecionar para as outras páginas
 canvas.addEventListener('click', e => {
   const mouseX = e.clientX;
   const mouseY = e.clientY;
 
   menuItems.forEach(item => {
-    // aqui item existe
+    
     if (mouseX >= item.x && mouseX <= item.x + item.width &&
         mouseY >= item.y && mouseY <= item.y + item.height) {
-      window.location.href = "./html/" + item.text.toLowerCase() + ".html";
+          window.location.href = "./html/" + item.text.toLowerCase() + ".html";
     }
+    
   });
 
 });

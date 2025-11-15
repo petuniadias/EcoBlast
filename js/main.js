@@ -9,3 +9,4 @@ function resize() {
 resize();
 
 window.addEventListener('resize', resize);
+

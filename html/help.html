@@ -4,15 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Help</title>
-    <link rel="stylesheet" href="/assets/styles/main.css">
+    <link rel="stylesheet" href="../styles/main.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 </head>
 <body>
-    <canvas id="myCanvas">
-        
-    </canvas>
-    <script type="module" src="/assets/scripts/main.js"></script>
+
+    <canvas id="myCanvas"></canvas>
+
+    <!-- MENU BACK LINK -->
+    <a href="../index.html" class="button" style="text-decoration:none">MENU</a>
+
+    <!-- HELP PANEL -->
+    <section class="help-panel" aria-labelledby="help-title">
+        <h1 id="help-title" class="help-title">HELP</h1>
+        <ul class="help-list" role="list">
+            <li><span class="help-label">Move:</span> W, A, S, D</li>
+            <li><span class="help-label">Interact:</span> Mouse</li>
+            <li><span class="help-label">Pick up litter:</span> Point your cursor or press E</li>
+            <li><span class="help-label">Recycle:</span> Drag and drop litter into the right bin</li>
+        </ul>
+    </section>
+
+    <script type="module" src="../js/main.js"></script>
 </body>
 </html>

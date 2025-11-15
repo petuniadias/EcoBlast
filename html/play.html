@@ -4,34 +4,51 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Play</title>
-    <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="../styles/main.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 </head>
+    
 <body>
 
     <canvas id="myCanvas">
         
     </canvas>
 
+    <div id="ml5-video-container"></div>
+
+    <!-- Overlay Game Over -->
+    <div id="game-over" hidden>
+        <div class="game-over-box">
+            <h2>Game Over</h2>
+            <p>O planeta morreu.</p>
+        </div>
+    </div>
+
     <!-- MENU BUTTON -->
     <div id="menuBtn" class="button">
         MENU
     </div>
 
-    <img src="/assets/images/lixo/SACO PLÁSTICO.svg" alt="">
+    <img src="../assets/images/lixo/SACO PLÁSTICO.svg" alt="">
+    
     <!-- EXIT BUTTON -->
     <div id="exitBtn" class="button">
-        <img src="/assets/images/SETA.svg" alt="exit">
+    <img src="../assets/images/SETA.svg" alt="exit">
         <div style="margin-top: 3px;">EXIT</div>
     </div>
 
     <!-- ECOPONTOS -->
     <img id="ecopontos" src="../assets/images/ECOPONTOS.svg" alt="ecopontos">
 
+
+    <!-- ML5 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+
     <script type="module" src="/js/main.js"></script>
     <script type="module" src="/js/game.js"></script>
-    
+    <script type="module" src="/js/ml5.js"></script>
 </body>
 </html>

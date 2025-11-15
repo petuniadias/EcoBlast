@@ -1,9 +1,28 @@
+import { initML5 } from './ml5.js';
+
+
+window.addEventListener('load', () => {
+    initML5(); // inicializa o vídeo e ml5
+});
+
 // ========================================
 // 🎮 CONFIGURAÇÕES GERAIS
 // ========================================
 
-const trashSize = 88; // tamanho do lixo
+const TRASH_SIZE = 88; // tamanho do lixo
 let currentScene = "main"; // cena princiapal
+let gameFinished = false;
+
+// carregar as imagens
+
+function loadImage(src) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error(`Falha ao carregar imagem: ${src}`));
+        img.src = src;
+    })
+}
 
 // ========================================
 // 🧍‍♂️ PERSONAGEM (MÁRCIO)
@@ -11,7 +30,116 @@ let currentScene = "main"; // cena princiapal
 
 import { Marcio } from './marcio.js';
 import { canvas, ctx } from './main.js';
+import { getOutfitsReadyToUnlock, markOutfitUnlocked } from './outfits.js';
+// import { isPlanetDead } from './planet.js';
+import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
+import { playSound } from './sound.js';
+
 let marcio = new Marcio(ctx, canvas); // intancia o márcio
+
+const STATS_KEY = 'ecoDashStats';
+const defaultStats = {
+    trashCollected: 0,
+    trashSortedCorrect: 0,
+    trashSortedWrong: 0,
+    gamesWon: parseInt(sessionStorage.getItem('wins')) || 0
+};
+
+const TRASH_SPAWN_MARGIN = 80;
+const MAX_POSITION_ATTEMPTS = 150;
+
+const playerStats = loadPlayerStats();
+savePlayerStats();
+
+const notifications = [];
+
+function loadPlayerStats() {
+    try {
+        const stored = sessionStorage.getItem(STATS_KEY);
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            return { ...defaultStats, ...parsed };
+        }
+    } catch (error) {
+        console.warn('Falha ao carregar estatísticas do jogador:', error);
+    }
+    return { ...defaultStats };
+}
+
+function savePlayerStats() {
+    try {
+        sessionStorage.setItem(STATS_KEY, JSON.stringify(playerStats));
+    } catch (error) {
+        console.warn('Falha ao guardar estatísticas do jogador:', error);
+    }
+}
+
+function incrementStat(key, amount = 1) {
+    playerStats[key] = (playerStats[key] || 0) + amount;
+    savePlayerStats();
+    checkForNewOutfits();
+}
+
+function addNotification(message) {
+    notifications.push({
+        message,
+        createdAt: performance.now(),
+        duration: 4000
+    });
+}
+
+function drawNotifications() {
+    const now = performance.now();
+    while (notifications.length && now - notifications[0].createdAt > notifications[0].duration) {
+        notifications.shift();
+    }
+
+    if (!notifications.length) return;
+
+    ctx.save();
+    ctx.font = '18px "Press Start 2P"';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    notifications.forEach((notification, index) => {
+        const elapsed = now - notification.createdAt;
+        const fade = elapsed > notification.duration - 600 ? (notification.duration - elapsed) / 600 : 1;
+        const alpha = Math.max(0, Math.min(1, fade));
+
+        const y = 24 + index * 60;
+        const paddingX = 24;
+        const paddingY = 12;
+
+        const textWidth = ctx.measureText(notification.message).width;
+        const boxWidth = textWidth + paddingX * 2;
+        const boxHeight = 44;
+        const x = canvas.width / 2 - boxWidth / 2;
+
+        ctx.globalAlpha = 0.75 * alpha;
+        ctx.fillStyle = '#1c2455';
+        ctx.fillRect(x, y, boxWidth, boxHeight);
+
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#4f7bff';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x, y, boxWidth, boxHeight);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(notification.message, canvas.width / 2, y + paddingY);
+    });
+
+    ctx.restore();
+}
+
+function checkForNewOutfits() {
+    const ready = getOutfitsReadyToUnlock(playerStats);
+    ready.forEach(outfit => {
+        const unlockedNow = markOutfitUnlocked(outfit.id, { queueAnimation: true });
+        if (unlockedNow) {
+            addNotification('Nova roupa desbloqueada!');
+        }
+    });
+}
 
 // ========================================
 // 🚀 USER INTERFACE
@@ -19,32 +147,87 @@ let marcio = new Marcio(ctx, canvas); // intancia o márcio
 
 /* MENU BTN */
 const menuBtn = document.querySelector('#menuBtn');
+const exitBtn = document.querySelector('#exitBtn');
+const ecopontos = document.getElementById('ecopontos');
 
-menuBtn.addEventListener('click', () => {
-    window.location.href = "/"
+menuBtn?.addEventListener('click', () => {
+    if (exitPrompt) return;
+    openExitPrompt({
+        target: 'menu',
+        title: 'Sair para o menu?',
+        confirmLabel: 'Sim, sair',
+        cancelLabel: 'Ficar'
+    });
 });
 
-/* EXIT BTN */
-const exitBtn = document.querySelector('#exitBtn');
-
-exitBtn.addEventListener('click', () => {
+exitBtn?.addEventListener('click', () => {
+    if (exitPrompt || currentScene !== "ecopontos") return;
     showMain();
 });
+
+/* EXIT BTN (já registado acima, evitar duplicação) */
+
+// ========================================
+// 🌏 ESTADO DO PLANETA
+// ========================================
+
+let planetHealth = 100;
+const maxHealth = 100;
+
+const healthW = 220;
+const healthH = 25;
+
+const planetImg = new Image();
+planetImg.src = "/assets/images/PLANET_life.svg";
+
+function drawHealth() {
+    // posições da barra de vida
+    const x = canvas.width - healthW - planetImg.width - 40;
+    const y = 25;
+
+    ctx.fillStyle = "#00a6ffff";
+    ctx.fillRect(x, y, healthW, healthH);
+
+    const healthStatus = (planetHealth / maxHealth) * healthW;
+    ctx.fillStyle = "red";
+    ctx.fillRect(x, y, healthStatus, healthH);
+
+    ctx.strokeStyle = "#2b3fff";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(x, y, healthW, healthH);
+
+    ctx.drawImage(planetImg, canvas.width - planetImg.width - 20, y, planetImg.width, planetImg.height);
+
+    planetHealth -= 50 / 1000;
+    // para não passar de zero
+    planetHealth = Math.max(0, planetHealth);
+}
+
+function removeHealth(amount)  {
+    if (!checkGameFinished()) {
+        planetHealth -= amount;
+    }
+}
 
 // ========================================
 // 🖼️ CENAS
 // ========================================
 
+// MAIN
 function showMain() {
     currentScene = "main";
 
     exitBtn.style.display = "none";
     ecopontos.style.display = "block";
-    canvas.style.backgroundImage = 'url("../assets/images/FLORESTA.svg")';
+    canvas.style.backgroundImage = 'url("/assets/images/FLORESTA.svg")';
     menuBtn.style.display = "block";
-
 }
 
+ecopontos.addEventListener('click', () => {
+    showEcopontos();
+});
+
+// ECOPONTOS
 function showEcopontos() {
     currentScene = "ecopontos";
 
@@ -57,15 +240,31 @@ function showEcopontos() {
     canvas.style.backgroundColor = "#222E89";
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
 }
 
-/* ECOPONTOS */
+// GAME OVER
+function showGameOver() {
+    playSound("../assets/sound/gameOverSound.wav");
+    
+    currentScene = "gameOver";
 
-const ecopontos = document.getElementById('ecopontos');
+    exitBtn.style.display = "none";
+    menuBtn.style.display = "none";
+    ecopontos.style.display = "none";
+    drawGameOver();
 
-ecopontos.addEventListener('click', () => {
-    showEcopontos();
-});
+    setTimeout(() => {
+        window.location.href = "/";
+    }, 3000);
+}
+
+function drawGameOver() {
+    ctx.fillStyle = "red";
+    ctx.font = "bold 60px 'Press Start 2P'";
+    ctx.textAlign = "center";
+    ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 50);
+}
 
 // ========================================
 // 🗑️ LIXO
@@ -84,7 +283,7 @@ const trashes = [
         x: 500, 
         y: 100,
         bin: "green",
-        image: '../assets/images/lixo/GARRAFA DE VINHO.svg' 
+        image: '/assets/images/lixo/GARRAFA DE VINHO.svg' 
     },
     {   
         name: "caixa de cartão",
@@ -98,7 +297,7 @@ const trashes = [
         x: 120, 
         y: 100,
         bin: "yellow",
-        image: '../assets/images/lixo/LATA DE REFRIGERANTE.svg' 
+        image: '/assets/images/lixo/LATA DE REFRIGERANTE.svg' 
     },
     {   
         name: "frasco de vidro",
@@ -111,40 +310,152 @@ const trashes = [
 
 function drawTrash() {
     trashes.forEach(trash => {
-        if (!trash.img) {
-            trash.img = new Image();
-            trash.img.src = trash.image;
+        if(!inventoryItems.includes(trash) && trash.img) {
+            ctx.drawImage(trash.img, trash.x, trash.y, trash.width, trash.height);
 
-            trash.img.onload = () => {
-                trash.width = trash.img.width;
-                trash.height = trash.img.height;
-                if (!inventoryItems.includes(trash)) {
-                    ctx.drawImage(trash.img, trash.x, trash.y, trash.width, trash.height);
-                }
+            if (hoverTrash === trash) {
+                ctx.strokeStyle = "red";
+                ctx.lineWidth = 3;
+                ctx.strokeRect(trash.x, trash.y, trash.width, trash.height);
             }
-        } else if (trash.img.complete) {
-            if(!inventoryItems.includes(trash)) {
-                ctx.drawImage(trash.img, trash.x, trash.y);
-
-                if (hoverTrash === trash) {
-                    ctx.strokeStyle = "red";
-                    ctx.lineWidth = 3;
-                    ctx.strokeRect(trash.x, trash.y, trash.width, trash.height);
-                }
-            }
-        }
+        }   
     });
 }
 
+function randomTrashPos() {
+    // Usa posicionamento seguro evitando árvores e sobreposição
+    trashes.forEach(trash => {
+        if (inventoryItems.includes(trash)) return;
+        if (!trash.width || !trash.height) return;
+        const position = findSafeTrashPosition(trash);
+        trash.x = position.x;
+        trash.y = position.y;
+    });
+}
+
+function getTreeZonesForCanvas() {
+    return getTreeZones(canvas.width, canvas.height);
+}
+
+function rectanglesOverlap(a, b) {
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
+}
+
+function generateCandidateRect(width, height, zones) {
+    const usableWidth = Math.max(0, canvas.width - TRASH_SPAWN_MARGIN * 2 - width);
+    const usableHeight = Math.max(0, canvas.height - TRASH_SPAWN_MARGIN * 2 - height);
+    const candidate = {
+        x: TRASH_SPAWN_MARGIN + (usableWidth > 0 ? Math.random() * usableWidth : 0),
+        y: TRASH_SPAWN_MARGIN + (usableHeight > 0 ? Math.random() * usableHeight : 0),
+        width,
+        height
+    };
+
+    if (rectIntersectsAnyZone(candidate, zones)) {
+        return null;
+    }
+
+    return candidate;
+}
+
+function findSafeTrashPosition(trash) {
+    const width = trash.width || trash.img?.width || TRASH_SIZE;
+    const height = trash.height || trash.img?.height || TRASH_SIZE;
+    const zones = getTreeZonesForCanvas();
+
+    for (let attempt = 0; attempt < MAX_POSITION_ATTEMPTS; attempt++) {
+        const candidate = generateCandidateRect(width, height, zones);
+        if (!candidate) continue;
+
+        const overlaps = trashes.some(other => {
+            if (other === trash) return false;
+            if (inventoryItems.includes(other)) return false;
+            if (!other.width || !other.height) return false;
+            if (typeof other.x !== 'number' || typeof other.y !== 'number') return false;
+            return rectanglesOverlap(candidate, {
+                x: other.x,
+                y: other.y,
+                width: other.width,
+                height: other.height
+            });
+        });
+
+        if (!overlaps) {
+            return { x: candidate.x, y: candidate.y };
+        }
+    }
+
+    const centerX = Math.max(TRASH_SPAWN_MARGIN, canvas.width / 2 - width / 2);
+    const maxX = Math.max(TRASH_SPAWN_MARGIN, canvas.width - width - TRASH_SPAWN_MARGIN);
+    const safeX = Math.min(centerX, maxX);
+
+    const minSafeYFromZones = zones.reduce((acc, zone) => {
+        return Math.max(acc, zone.y + zone.height + TRASH_SPAWN_MARGIN);
+    }, TRASH_SPAWN_MARGIN);
+
+    const maxY = Math.max(TRASH_SPAWN_MARGIN, canvas.height - height - TRASH_SPAWN_MARGIN);
+    let safeY = Math.min(Math.max(minSafeYFromZones, canvas.height / 2 - height / 2), maxY);
+
+    let fallbackRect = { x: safeX, y: safeY, width, height };
+
+    if (rectIntersectsAnyZone(fallbackRect, zones)) {
+        fallbackRect.y = minSafeYFromZones;
+    }
+
+    const others = trashes.filter(other => {
+        if (other === trash) return false;
+        if (inventoryItems.includes(other)) return false;
+        return other.width && other.height && typeof other.x === 'number' && typeof other.y === 'number';
+    });
+
+    const maxXLimit = Math.max(TRASH_SPAWN_MARGIN, canvas.width - width - TRASH_SPAWN_MARGIN);
+
+    for (let offset = 0; offset < others.length + 6; offset++) {
+        if (!rectIntersectsAnyZone(fallbackRect, zones)) {
+            const overlaps = others.some(other => {
+                return rectanglesOverlap(fallbackRect, {
+                    x: other.x,
+                    y: other.y,
+                    width: other.width,
+                    height: other.height
+                });
+            });
+
+            if (!overlaps) {
+                return { x: fallbackRect.x, y: fallbackRect.y };
+            }
+        }
+
+        fallbackRect.y += height + 24;
+        if (fallbackRect.y > maxY) {
+            fallbackRect.y = minSafeYFromZones;
+            fallbackRect.x += width + 24;
+            if (fallbackRect.x > maxXLimit) {
+                fallbackRect.x = TRASH_SPAWN_MARGIN;
+            }
+        }
+    }
+
+    const finalY = Math.min(Math.max(minSafeYFromZones, TRASH_SPAWN_MARGIN), maxY);
+    return {
+        x: TRASH_SPAWN_MARGIN,
+        y: finalY
+    };
+}
 
 /* COLLISION */
 
-function checkCollision(player, trash, padding = 50) {
+function checkCollision(player, trash, padding) {
     return (
         player.x + player.W > trash.x - padding &&
-        player.x < trash.x + (trash.width || 50) + padding &&
+        player.x < trash.x + trash.width + padding &&
         player.y + player.frameH > trash.y - padding &&
-        player.y < trash.y + (trash.height || 50) + padding
+        player.y < trash.y + trash.height + padding
     );
 }
 
@@ -167,54 +478,82 @@ function drawInventory() {
             // desenha o lixo dentro do slot
             ctx.drawImage(
                 trash.img,
-                slot.x - trashSize / 2,
-                slot.y - trashSize / 2,
-                trashSize,
-                trashSize
+                slot.x - TRASH_SIZE / 2,
+                slot.y - TRASH_SIZE / 2,
+                TRASH_SIZE,
+                TRASH_SIZE
             );
 
         }
     });
 }
 
-const inventoryItems = [];
+export const inventoryItems = [];
 
 canvas.addEventListener("click", (e) => {
-    if (currentScene === "ecopontos") return;
-
     const mouseX = e.clientX;
     const mouseY = e.clientY;
+
+    if (exitPrompt) {
+        handleExitPromptClick(mouseX, mouseY);
+        return;
+    }
+
+    if (currentScene === "ecopontos") return;
 
     inventoryItems.forEach((trash, index) => {
         const slot = slots[index];
         if (
-            mouseX >= slot.x - trashSize/2 &&
-            mouseX <= slot.x + trashSize/2 &&
-            mouseY >= slot.y - trashSize/2 &&
-            mouseY <= slot.y + trashSize/2
+            mouseX >= slot.x - TRASH_SIZE/2 &&
+            mouseX <= slot.x + TRASH_SIZE/2 &&
+            mouseY >= slot.y - TRASH_SIZE/2 &&
+            mouseY <= slot.y + TRASH_SIZE/2
         ) {
-            trash.x = Math.random() * (canvas.width - trash.width);
-            trash.y = Math.random() * (canvas.height - trash.height);
+            // Ao clicar num item do inventário devolve ao mapa numa posição segura
+            const position = findSafeTrashPosition(trash);
+            trash.x = position.x;
+            trash.y = position.y;
             inventoryItems.splice(index, 1);
             console.log("Devolveu o lixo:", trash.name);
         }
     });
 });
 
+// adiciona ao inventario quando carrega na tecla "e"
+
 window.addEventListener("keydown", (e) => {
+    if (exitPrompt) {
+        if (e.key === "Escape") {
+            closeExitPrompt();
+        }
+        if (e.key.toLowerCase() === "enter") {
+            handleExitPromptConfirm();
+        }
+        return;
+    }
     if (e.key.toLowerCase() === "e" && hoverTrash) {
-        inventoryItems.push(hoverTrash);
-        console.log("Apanhou o lixo:", hoverTrash.name);
-        hoverTrash = null;
+        pickUpTrash();
     }
 });
 
-let hoverTrash = null;
+export let hoverTrash = null;
+
+export function pickUpTrash() {
+    if (hoverTrash) {
+        playSound("../assets/sound/pickUpTrash.mp3");
+        inventoryItems.push(hoverTrash);
+        incrementStat('trashCollected');
+        console.log("Apanhou o lixo:", hoverTrash.name);
+        hoverTrash = null;
+        return true;
+    }
+}
+
 function updateHover() {
     hoverTrash = null
 
     // verifica colisão com todos os trashes
-    trashes.forEach((trash, index) => {
+    trashes.forEach((trash) => {
         if (!inventoryItems.includes(trash) && checkCollision(marcio, trash, 50)) {
             hoverTrash = trash;
         }
@@ -222,7 +561,60 @@ function updateHover() {
 
 }
 
-console.log(inventoryItems)
+let exitPrompt = null;
+
+function openExitPrompt({ target, title, message, confirmLabel, cancelLabel }) {
+    exitPrompt = {
+        target,
+        title,
+        message,
+        confirmLabel,
+        cancelLabel,
+        buttons: {}
+    };
+}
+
+function closeExitPrompt() {
+    exitPrompt = null;
+}
+
+function handleExitPromptClick(x, y) {
+    if (!exitPrompt) return;
+
+    const { confirm, cancel } = exitPrompt.buttons || {};
+
+    if (confirm && isPointInsideRect(x, y, confirm)) {
+        handleExitPromptConfirm();
+        return;
+    }
+
+    if (cancel && isPointInsideRect(x, y, cancel)) {
+        closeExitPrompt();
+    }
+}
+
+function handleExitPromptConfirm() {
+    if (!exitPrompt) return;
+
+    const target = exitPrompt.target;
+
+    if (target === 'menu') {
+        closeExitPrompt();
+        window.location.href = "/";
+        return;
+    }
+
+    closeExitPrompt();
+}
+
+function isPointInsideRect(x, y, rect) {
+    return (
+        x >= rect.x &&
+        x <= rect.x + rect.w &&
+        y >= rect.y &&
+        y <= rect.y + rect.h
+    );
+}
 
 /* SLOTS */
 function createSlots() {
@@ -251,9 +643,16 @@ window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     slots = createSlots();
+
+    if (currentScene === "victory") {
+        marcio.x = canvas.width / 2 - marcio.W / 2;
+        marcio.y = canvas.height / 2 - marcio.frameH / 2;
+
+        // limpar canvas e redesenhar só o Márcio
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        marcio.draw();
+    }
 });
-
-
 
 // ========================================
 // 🚮 ECOPONTOS
@@ -286,28 +685,28 @@ const bins = [
 
 function drawBin() {
     bins.forEach(bin => {
-        if(!bin.img) {
-            bin.img = new Image();
-            bin.img.src = bin.image;
-            bin.img.onload = () => {
-                bin.width = bin.img.width;
-                bin.height = bin.img.height;
-                ctx.drawImage(bin.img, canvas.width / 2 + bin.x - bin.width / 2, bin.y - bin.height / 2);
-            };
-        } else if (bin.img.complete) {
-            ctx.drawImage(bin.img, canvas.width / 2 + bin.x - bin.width / 2, bin.y - bin.height / 2);
+        if (bin.img && bin.width && bin.height) {
+            ctx.drawImage(
+                bin.img, 
+                canvas.width / 2 + bin.x - bin.width / 2, 
+                bin.y - bin.height / 2,
+                bin.width,
+                bin.height
+            );
         }
     });
 
 }
 
 /* DRAG & DROP */
+
 let dragItem = null;
-let draggingIndex = null;
+let dragIndex = null;
 let offsetX = 0;
 let offsetY = 0;
 
 canvas.addEventListener('mousedown', (e) => {
+    if (exitPrompt) return;
     if (currentScene !== "ecopontos") return;
 
     const mouseX = e.clientX;
@@ -317,21 +716,24 @@ canvas.addEventListener('mousedown', (e) => {
     inventoryItems.forEach((trash, index) => {
         const slot = slots[index];
         if (
-            mouseX >= slot.x - trashSize / 2 &&
-            mouseX <= slot.x + trashSize / 2 &&
-            mouseY >= slot.y - trashSize / 2 &&
-            mouseY <= slot.y + trashSize / 2
+            mouseX >= slot.x - TRASH_SIZE / 2 &&
+            mouseX <= slot.x + TRASH_SIZE / 2 &&
+            mouseY >= slot.y - TRASH_SIZE / 2 &&
+            mouseY <= slot.y + TRASH_SIZE / 2
         ) {
             dragItem = trash;
-            draggingIndex = index;
-            offsetX = trashSize / 2;
-            offsetY = trashSize / 2;
+            dragIndex = index;
 
+            dragItem.x = slot.x - TRASH_SIZE / 2;
+            dragItem.y = slot.y - TRASH_SIZE / 2;
+
+            offsetX = TRASH_SIZE / 2;
+            offsetY = TRASH_SIZE / 2;
+
+            if (exitPrompt) return;
             // retira o item do inventário
             inventoryItems.splice(index, 1);
         }
-
-
     });
 });
 
@@ -347,6 +749,7 @@ canvas.addEventListener('mousemove', (e) => {
 });
 
 canvas.addEventListener('mouseup', (e) => {
+    if (exitPrompt) return;
     if (currentScene !== "ecopontos" || !dragItem) return;
 
     const mouseX = e.clientX;
@@ -366,37 +769,230 @@ canvas.addEventListener('mouseup', (e) => {
 
     if (bin) {
         if (dragItem.bin === bin.bin) {
-            console.log(`Correto! ${dragItem.name} foi colocado no ecoponto ${bin.bin}`);
-            const index = inventoryItems.indexOf(dragItem);
-            if (index > -1) inventoryItems.splice(index, 1);
+            playSound("../assets/sound/correct.wav");
+            console.log(`✅ Correto! ${dragItem.name} foi colocado no ecoponto ${bin.bin}`);
+            // Estatísticas + remoção
+            incrementStat('trashSortedCorrect');
+            const idx = inventoryItems.indexOf(dragItem);
+            if (idx > -1) inventoryItems.splice(idx, 1);
+            // Remove do mapa totalmente
+            const trashIndex = trashes.indexOf(dragItem);
+            if (trashIndex > -1) trashes.splice(trashIndex, 1);
         } else {
-            console.log(`Errado! ${dragItem.name} não pertence ao ecoponto ${bin.bin}`);
-            inventoryItems.splice(draggingIndex, 0, dragItem);
-            dragItem.x = slots[draggingIndex].x - trashSize / 2;
-            dragItem.y = slots[draggingIndex].y - trashSize / 2;
+            playSound("../assets/sound/incorrect.wav");
+            console.log(`❌ Errado! ${dragItem.name} não pertence ao ecoponto ${bin.bin}`);
+            incrementStat('trashSortedWrong');
+            removeHealth(5);
+            // devolve ao inventário na posição original
+            inventoryItems.splice(dragIndex, 0, dragItem);
+            if (slots[dragIndex]) {
+                dragItem.x = slots[dragIndex].x - TRASH_SIZE / 2;
+                dragItem.y = slots[dragIndex].y - TRASH_SIZE / 2;
+            }
         }
     } else {
-        inventoryItems.splice(draggingIndex, 0, dragItem);
-        dragItem.x = slots[draggingIndex].x - trashSize / 2;
-        dragItem.y = slots[draggingIndex].y - trashSize / 2;
+        // não largou em ecoponto, volta ao inventário
+        inventoryItems.splice(dragIndex, 0, dragItem);
     }
 
     dragItem = null;
-    draggingIndex = null;
+    dragIndex = null;
 });
 
 // desenha o item ao movê-lo
 function drawdragItem() {
     if (dragItem && dragItem.img && dragItem.img.complete) {
-
+        
         ctx.drawImage(
             dragItem.img,
             dragItem.x,
             dragItem.y,
-            trashSize,
-            trashSize
+            TRASH_SIZE,
+            TRASH_SIZE
         );
+        console.log("X:", dragItem.x, "Y:", dragItem.y);
     }
+}
+
+// exit prompt -- verificar se 
+// o utilizador quer sair do jogo
+function drawExitPrompt() {
+    if (!exitPrompt) return;
+
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const panelWidth = Math.min(520, canvas.width - 120);
+    const panelHeight = 260;
+    const panelX = (canvas.width - panelWidth) / 2;
+    const panelY = (canvas.height - panelHeight) / 2;
+    const centerX = panelX + panelWidth / 2;
+
+    ctx.fillStyle = '#0f1324';
+    ctx.fillRect(panelX, panelY, panelWidth, panelHeight);
+
+    ctx.strokeStyle = '#2b3fff';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(panelX, panelY, panelWidth, panelHeight);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '24px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(exitPrompt.title, centerX, panelY + 70);
+
+    ctx.font = '16px "Press Start 2P", monospace';
+    if (exitPrompt.message) {
+        const maxMessageWidth = panelWidth - 100;
+        const messageLines = wrapText(ctx, exitPrompt.message, maxMessageWidth);
+        messageLines.forEach((line, index) => {
+            ctx.fillText(line, centerX, panelY + 120 + index * 26);
+        });
+    }
+
+    const buttonWidth = 200;
+    const buttonHeight = 56;
+    const buttonY = panelY + panelHeight - buttonHeight - 48;
+    const spacing = 40;
+
+    const confirmX = centerX - buttonWidth - spacing / 2;
+    const cancelX = centerX + spacing / 2;
+
+    drawPromptButton(confirmX, buttonY, buttonWidth, buttonHeight, exitPrompt.confirmLabel, true);
+    drawPromptButton(cancelX, buttonY, buttonWidth, buttonHeight, exitPrompt.cancelLabel, false);
+
+    exitPrompt.buttons = {
+        confirm: { x: confirmX, y: buttonY, w: buttonWidth, h: buttonHeight },
+        cancel: { x: cancelX, y: buttonY, w: buttonWidth, h: buttonHeight }
+    };
+
+    ctx.restore();
+}
+
+function drawPromptButton(x, y, width, height, label, primary) {
+    ctx.save();
+
+    ctx.fillStyle = primary ? '#ff2e2e' : '#1c274a';
+    ctx.fillRect(x, y, width, height);
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x, y, width, height);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '16px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + width / 2, y + height / 2);
+
+    ctx.restore();
+}
+
+function wrapText(context, text, maxWidth) {
+    if (!text) return [];
+
+    const words = text.split(' ');
+    const lines = [];
+    let currentLine = '';
+
+    words.forEach((word) => {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (context.measureText(testLine).width <= maxWidth) {
+            currentLine = testLine;
+        } else {
+            if (currentLine) lines.push(currentLine);
+            currentLine = word;
+        }
+    });
+
+    if (currentLine) lines.push(currentLine);
+    return lines;
+}
+
+// ========================================
+// 🎮 JOGOS GANHOS
+// ========================================
+
+function winGame() {
+    let wins = parseInt(sessionStorage.getItem('wins')) || 0 ;
+    sessionStorage.setItem('wins', ++wins);
+    incrementStat('gamesWon');
+    console.log("O Jogador ganhou! Jogos ganhos", wins);
+}
+
+// ========================================
+// 👾 ESTADO DO JOGO
+// ========================================
+export function startGame() {
+    trashes.forEach(trash => {
+        trash.width = trash.height = TRASH_SIZE; // define tamanho fixo
+
+        if (!trash.img) {
+            loadImage(trash.image)
+                .then(img => {
+                    trash.img = img;
+                    trash.width = img.width;
+                    trash.height = img.height;
+                })
+                .catch(error => {
+                    console.error("Erro a caregar a imagem do lixo:", trash.image, error);
+                })
+        }
+    });
+
+    bins.forEach(bin => {
+        if(!bin.img) {
+            loadImage(bin.image)
+                .then(img => {
+                    bin.img = img;
+                    bin.width = img.width;
+                    bin.height = img.height;
+                })
+                .catch(error => {
+                    console.error("Erro ao carregar ecoponto:", bin.image, error);
+                })
+        }
+    })
+
+    randomTrashPos();
+    render();
+
+}
+
+function checkGameFinished() {
+    if (planetHealth === 0) {
+        console.log("😔 Perdeste! Não conseguiste salvar o planeta a tempo...");
+        showGameOver();
+        return true;
+    } else if (trashes.length === 0 && inventoryItems.length === 0) {
+        // if (/*!gameFinished*/) {
+            console.log("🎉 Parabéns, conseguiste salvar o planeta a tempo!!!");
+            winGame();
+            // gameFinished = true;
+            victory();
+        return true;
+    } 
+    return false;
+}
+
+function victory() {
+    playSound("../assets/sound/winGame.mp3");
+    currentScene = "victory";
+
+    exitBtn.style.display = "none";
+    menuBtn.style.display = "none";
+    ecopontos.style.display = "none";
+
+    marcio.x = canvas.width / 2 - marcio.W / 2;
+    marcio.y = canvas.height / 2 - marcio.frameH / 2;
+
+    marcio.dance();
+
+    setTimeout(() => {
+        window.location.href = "/";
+    }, 10000);
 }
 
 // ========================================
@@ -404,20 +1000,28 @@ function drawdragItem() {
 // ========================================
 
 function render() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    if(currentScene === "main") {
-        drawTrash();
-        marcio.draw();
-        drawInventory();
-        updateHover();
-    } else {
-        drawInventory();
-        drawBin();
-        drawdragItem(); 
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (checkGameFinished()) {
+        return;
     }
 
+    if (currentScene === "main") {
+        drawTrash();
+        updateHover();
+        marcio.draw();
+        drawInventory();
+        drawHealth();
+    } else if (currentScene === "ecopontos") {
+        drawBin();
+        drawInventory();
+        drawdragItem();
+        drawHealth();
+    }
+
+    drawNotifications();
+    drawExitPrompt();
     requestAnimationFrame(render);
 }
 
-render();
+

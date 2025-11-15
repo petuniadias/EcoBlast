@@ -1,0 +1,43 @@
+<svg width="160" height="200" viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M100 170H50V180H30V160H120V190H100V170Z" fill="#D87A28"/>
+<path d="M100 170H101.5V168.5H100V170ZM50 170V168.5H48.5V170H50ZM50 180V181.5H51.5V180H50ZM30 180H28.5V181.5H30V180ZM30 160V158.5H28.5V160H30ZM120 160H121.5V158.5H120V160ZM120 190V191.5H121.5V190H120ZM100 190H98.5V191.5H100V190ZM100 170V168.5H50V170V171.5H100V170ZM50 170H48.5V180H50H51.5V170H50ZM50 180V178.5H30V180V181.5H50V180ZM30 180H31.5V160H30H28.5V180H30ZM30 160V161.5H120V160V158.5H30V160ZM120 160H118.5V190H120H121.5V160H120ZM120 190V188.5H100V190V191.5H120V190ZM100 190H101.5V170H100H98.5V190H100Z" fill="#5E4F0F"/>
+<rect width="90" height="70" transform="matrix(-1 0 0 1 120 50)" fill="#E4974A"/>
+<rect width="10" height="20" transform="matrix(-1 0 0 1 90 60)" fill="#1E1E1E"/>
+<rect width="10" height="10" transform="matrix(-1 0 0 1 90 90)" fill="#1E1E1E"/>
+<rect width="10" height="10" transform="matrix(-1 0 0 1 80 100)" fill="#1E1E1E"/>
+<rect width="10" height="10" transform="matrix(-1 0 0 1 70 100)" fill="#1E1E1E"/>
+<rect width="10" height="10" transform="matrix(-1 0 0 1 60 90)" fill="#1E1E1E"/>
+<rect width="10" height="20" transform="matrix(-1 0 0 1 60 60)" fill="#1E1E1E"/>
+<rect width="110" height="20" transform="matrix(-1 0 0 1 130 30)" fill="#FFA200"/>
+<rect width="10" height="50" transform="matrix(-1 0 0 1 30 50)" fill="#FFA200"/>
+<rect width="10" height="50" transform="matrix(-1 0 0 1 130 50)" fill="#FFA200"/>
+<rect width="10" height="20" transform="matrix(-1 0 0 1 20 75)" fill="#FFA200"/>
+<rect width="80" height="10" transform="matrix(-1 0 0 1 120 20)" fill="#FFA200"/>
+<rect width="10" height="10" transform="matrix(-1 0 0 1 140 30)" fill="#FFA200"/>
+<rect width="10" height="10" transform="matrix(-1 0 0 1 110 10)" fill="#FFA200"/>
+<rect width="90" height="70" transform="matrix(-1 0 0 1 120 50)" fill="#E4974A" stroke="#845D27" stroke-width="3"/>
+<rect width="10" height="20" transform="matrix(-1 0 0 1 70 60)" fill="#1E1E1E"/>
+<rect width="10" height="20" transform="matrix(-1 0 0 1 100 60)" fill="#1E1E1E"/>
+<path d="M110 20H120V30H140V40H130V100H120V50H30V100H20V95H10V75H20V30H40V20H100V10H110V20Z" fill="#FFA200"/>
+<path d="M110 20H108.5V21.5H110V20ZM120 20H121.5V18.5H120V20ZM120 30H118.5V31.5H120V30ZM140 30H141.5V28.5H140V30ZM140 40V41.5H141.5V40H140ZM130 40V38.5H128.5V40H130ZM130 100V101.5H131.5V100H130ZM120 100H118.5V101.5H120V100ZM120 50H121.5V48.5H120V50ZM30 50V48.5H28.5V50H30ZM30 100V101.5H31.5V100H30ZM20 100H18.5V101.5H20V100ZM20 95H21.5V93.5H20V95ZM10 95H8.5V96.5H10V95ZM10 75V73.5H8.5V75H10ZM20 75V76.5H21.5V75H20ZM20 30V28.5H18.5V30H20ZM40 30V31.5H41.5V30H40ZM40 20V18.5H38.5V20H40ZM100 20V21.5H101.5V20H100ZM100 10V8.5H98.5V10H100ZM110 10H111.5V8.5H110V10ZM110 20V21.5H120V20V18.5H110V20ZM120 20H118.5V30H120H121.5V20H120ZM120 30V31.5H140V30V28.5H120V30ZM140 30H138.5V40H140H141.5V30H140ZM140 40V38.5H130V40V41.5H140V40ZM130 40H128.5V100H130H131.5V40H130ZM130 100V98.5H120V100V101.5H130V100ZM120 100H121.5V50H120H118.5V100H120ZM120 50V48.5H30V50V51.5H120V50ZM30 50H28.5V100H30H31.5V50H30ZM30 100V98.5H20V100V101.5H30V100ZM20 100H21.5V95H20H18.5V100H20ZM20 95V93.5H10V95V96.5H20V95ZM10 95H11.5V75H10H8.5V95H10ZM10 75V76.5H20V75V73.5H10V75ZM20 75H21.5V30H20H18.5V75H20ZM20 30V31.5H40V30V28.5H20V30ZM40 30H41.5V20H40H38.5V30H40ZM40 20V21.5H100V20V18.5H40V20ZM100 20H101.5V10H100H98.5V20H100ZM100 10V11.5H110V10V8.5H100V10ZM110 10H108.5V20H110H111.5V10H110Z" fill="#4F3200"/>
+<rect width="10" height="10" transform="matrix(-1 0 0 1 70 90)" fill="#1E1E1E"/>
+<rect width="10" height="10" transform="matrix(-1 0 0 1 100 90)" fill="#1E1E1E"/>
+<rect width="10" height="10" transform="matrix(-1 0 0 1 80 100)" fill="#1E1E1E"/>
+<rect width="10" height="10" transform="matrix(-1 0 0 1 90 100)" fill="#1E1E1E"/>
+<rect width="90" height="40" transform="matrix(-1 0 0 1 120 120)" fill="black" stroke="black" stroke-width="3"/>
+<rect x="50" y="130" width="10" height="10" fill="white"/>
+<rect x="60" y="130" width="10" height="10" fill="white"/>
+<rect x="100" y="130" width="10" height="10" fill="white"/>
+<rect x="90" y="130" width="10" height="10" fill="white"/>
+<rect width="90" height="70" transform="matrix(-1 0 0 1 120 50)" fill="#CD6804" stroke="#845D27" stroke-width="3"/>
+<rect width="10" height="20" transform="matrix(-1 0 0 1 110 60)" fill="#1E1E1E"/>
+<rect width="10" height="20" transform="matrix(-1 0 0 1 60 60)" fill="#1E1E1E"/>
+<rect x="50" y="90" width="10" height="10" fill="#1E1E1E"/>
+<rect x="70" y="90" width="20" height="10" fill="#1E1E1E"/>
+<rect x="60" y="100" width="40" height="10" fill="#1E1E1E"/>
+<rect x="100" y="90" width="10" height="10" fill="#1E1E1E"/>
+<rect x="90" y="70" width="10" height="10" fill="#1E1E1E"/>
+<rect x="60" y="70" width="10" height="10" fill="#1E1E1E"/>
+<rect x="20" y="60" width="10" height="5" fill="black"/>
+<rect x="120" y="60" width="10" height="5" fill="black"/>
+</svg>
