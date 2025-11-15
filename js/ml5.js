@@ -9,7 +9,7 @@ let handPose;
 let hands = [];
 
 //controlo da câmara
-let camOn = true;
+let camOn = false;
 
 // impede que o jogo seja iniciado mais que uma vez
 let gameStarted = false;

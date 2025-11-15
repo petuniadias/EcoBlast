@@ -819,7 +819,6 @@ function drawdragItem() {
             TRASH_SIZE,
             TRASH_SIZE
         );
-        console.log("X:", dragItem.x, "Y:", dragItem.y);
     }
 }
 
