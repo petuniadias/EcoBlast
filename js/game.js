@@ -74,7 +74,14 @@ marcio.setCollisionResolver((nextRect) => {
     // Itera algumas vezes para resolver com múltiplos obstáculos se necessário
     for (let pass = 0; pass < 2; pass++) {
         for (const b of obstacles) {
-            const a = { x: rx, y: ry, width: rw, height: rh };
+            // Área ativa de colisão do Márcio
+            // Regra pedida: quando a mover para cima (dy < 0),
+            // considerar colisão apenas da metade de baixo do boneco
+            let a = { x: rx, y: ry, width: rw, height: rh };
+            if (dy < 0) {
+                const frac = 0.5; // metade inferior
+                a = { x: rx, y: ry + rh * (1 - frac), width: rw, height: rh * frac };
+            }
             if (!overlaps(a, b)) continue;
 
             // Decide eixo principal com base no vetor de movimento
