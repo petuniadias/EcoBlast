@@ -8,10 +8,37 @@ let video;
 let handPose;
 let hands = [];
 
+//controlo da câmara
+let camOn = true;
+
+// impede que o jogo seja iniciado mais que uma vez
+let gameStarted = false;
+
 let wasHandOpen = false;
 
 function gotHands(results) {
     hands = results;
+}
+
+export function turnCamOn() {
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
+            video.elt.srcObject = stream;
+            handPose.detectStart(video.elt, gotHands);
+            camOn = true;
+        });
+}
+
+export function turnCamOff() {
+    if (handPose) {
+        handPose.detectStop();
+    }
+
+    if (video.elt.srcObject) {
+        video.elt.srcObject.getTracks().forEach(track => track.stop());
+    }
+
+    camOn = false;
 }
 
 const ml5Sketch = (p) => {
@@ -30,12 +57,19 @@ const ml5Sketch = (p) => {
 
     function videoLoaded() {
         handPose.detectStart(video.elt, gotHands);
-        startGame();
+        if (!gameStarted) {
+            startGame();
+            gameStarted = true;
+        }
     }
 
     p.draw = () => {
-        p.background(0);
+        if (!camOn) {
+            p.clear(0);
+            return;
+        }
 
+        p.background(0);
         p.image(video, 0, 0, p.width, p.height);
 
         if (hands.length > 0) {
