@@ -34,6 +34,7 @@ import { getOutfitsReadyToUnlock, markOutfitUnlocked } from './outfits.js';
 // import { isPlanetDead } from './planet.js';
 import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
 import { playSound } from './sound.js';
+import { fadeOut } from './main.js';
 
 let marcio = new Marcio(ctx, canvas); // intancia o márcio
 
@@ -245,6 +246,7 @@ function showEcopontos() {
 
 // GAME OVER
 function showGameOver() {
+    fadeOut();
     playSound("../assets/sound/gameOverSound.wav");
     
     currentScene = "gameOver";
@@ -256,14 +258,22 @@ function showGameOver() {
 
     setTimeout(() => {
         window.location.href = "/";
-    }, 3000);
+    }, 10000);
 }
 
 function drawGameOver() {
-    ctx.fillStyle = "red";
-    ctx.font = "bold 60px 'Press Start 2P'";
+    ctx.fillStyle = "white";
+    ctx.font = "bold 20px 'Press Start 2P'";
     ctx.textAlign = "center";
-    ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 50);
+    ctx.fillText("YOU DIDN'T SAVE THE PLANET IN TIME...", canvas.width / 2, canvas.height / 2);
+    setTimeout(() => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "red";
+        ctx.font = "bold 60px 'Press Start 2P'";
+        ctx.textAlign = "center";
+        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
+    }, 5000);
+
 }
 
 // ========================================
@@ -782,7 +792,7 @@ canvas.addEventListener('mouseup', (e) => {
             playSound("../assets/sound/incorrect.wav");
             console.log(`❌ Errado! ${dragItem.name} não pertence ao ecoponto ${bin.bin}`);
             incrementStat('trashSortedWrong');
-            removeHealth(5);
+            removeHealth(10);
             // devolve ao inventário na posição original
             inventoryItems.splice(dragIndex, 0, dragItem);
             if (slots[dragIndex]) {
