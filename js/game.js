@@ -38,6 +38,67 @@ import { fadeOut } from './main.js';
 
 let marcio = new Marcio(ctx, canvas); // intancia o márcio
 
+// Define resolução de colisão do Márcio contra o lixo
+marcio.setCollisionResolver((nextRect) => {
+    if (currentScene !== 'main') return nextRect; // colisão apenas na floresta
+
+    // Movimento proposto
+    const prevX = marcio.x;
+    const prevY = marcio.y;
+    const dx = nextRect.x - prevX;
+    const dy = nextRect.y - prevY;
+
+    // Retângulo candidato mutável
+    let rx = nextRect.x;
+    let ry = nextRect.y;
+    const rw = nextRect.width;
+    const rh = nextRect.height;
+
+    // Constrói AABBs dos lixos no mapa (exclui itens no inventário ou ainda sem tamanho)
+    const obstacles = trashes
+        .filter(t => !inventoryItems.includes(t))
+        .map(t => ({
+            x: t.x,
+            y: t.y,
+            width: t.width || trashSize,
+            height: t.height || trashSize
+        }))
+        .filter(b => Number.isFinite(b.x) && Number.isFinite(b.y));
+
+    // Funções auxiliares
+    const overlaps = (a, b) => (
+        a.x < b.x + b.width && a.x + a.width > b.x &&
+        a.y < b.y + b.height && a.y + a.height > b.y
+    );
+
+    // Itera algumas vezes para resolver com múltiplos obstáculos se necessário
+    for (let pass = 0; pass < 2; pass++) {
+        for (const b of obstacles) {
+            const a = { x: rx, y: ry, width: rw, height: rh };
+            if (!overlaps(a, b)) continue;
+
+            // Decide eixo principal com base no vetor de movimento
+            if (Math.abs(dx) > Math.abs(dy)) {
+                // Resolver pelo eixo X
+                if (dx > 0) {
+                    rx = b.x - rw; // encosta à esquerda do obstáculo
+                } else if (dx < 0) {
+                    rx = b.x + b.width; // encosta à direita
+                }
+            } else if (Math.abs(dy) > 0) {
+                // Resolver pelo eixo Y
+                if (dy > 0) {
+                    ry = b.y - rh; // encosta acima
+                } else if (dy < 0) {
+                    ry = b.y + b.height; // encosta abaixo
+                }
+            }
+        }
+    }
+
+    return { x: rx, y: ry, width: rw, height: rh };
+});
+
 const STATS_KEY = 'ecoDashStats';
 const defaultStats = {
     trashCollected: 0,

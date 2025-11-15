@@ -63,8 +63,10 @@ export class Marcio {
     this.walkFrameInterval = 220; // tempo que demora a trocar de perna
     this.lastStepTime = performance.now();
 
-    this.frames = {};
+  this.frames = {};
     this.keys = {};
+  // Função opcional para resolver colisões externas (ex.: lixo)
+  this.collisionResolver = null;
 
     // saber se o utilizador está a carregar 
     // nas teclas ou não e manter o movimento
@@ -82,6 +84,11 @@ export class Marcio {
         this.loadOutfit(DEFAULT_OUTFIT_ID).catch(() => {});
       }
     });
+  }
+
+  setCollisionResolver(resolverFn) {
+    // resolverFn: ({x,y,width,height}) => {x,y}
+    this.collisionResolver = typeof resolverFn === 'function' ? resolverFn : null;
   }
 
   async loadOutfit(outfitId) {
@@ -173,9 +180,17 @@ export class Marcio {
     const treeZones = getTreeZones(this.canvas.width, this.canvas.height);
     const marcioRect = { x: nextX, y: nextY, width: spriteWidth, height: spriteHeight };
 
+    // Primeiro, evita entrar nas árvores
     if (rectIntersectsAnyZone(marcioRect, treeZones)) {
       nextX = prevX;
       nextY = prevY;
+    } else if (this.collisionResolver) {
+      // Depois, permite que o jogo resolva colisões com outros objetos (ex.: lixo)
+      const resolved = this.collisionResolver(marcioRect);
+      if (resolved && typeof resolved.x === 'number' && typeof resolved.y === 'number') {
+        nextX = resolved.x;
+        nextY = resolved.y;
+      }
     }
     
     this.x = nextX;
