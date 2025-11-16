@@ -933,7 +933,7 @@ export function startGame() {
                 })
                 .catch(error => console.error("Erro ao carregar ecoponto:", bin.image, error));
         }
-    })
+    });
 
     randomTrashPos();
     render();
@@ -995,4 +995,3 @@ function render() {
     
     requestAnimationFrame(render);
 }
-
