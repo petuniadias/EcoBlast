@@ -906,7 +906,6 @@ function winGame() {
     let wins = parseInt(sessionStorage.getItem('wins')) || 0 ;
     sessionStorage.setItem('wins', ++wins);
     incrementStat('gamesWon');
-    console.log("O Jogador ganhou! Jogos ganhos", wins);
 }
 
 // ========================================
@@ -915,7 +914,6 @@ function winGame() {
 export function startGame() {
     trashes.forEach(trash => {
         trash.width = trash.height = TRASH_SIZE; // define tamanho fixo
-
         if (!trash.img) {
             loadImage(trash.image)
                 .then(img => {
@@ -923,9 +921,7 @@ export function startGame() {
                     trash.width = img.width;
                     trash.height = img.height;
                 })
-                .catch(error => {
-                    console.error("Erro a caregar a imagem do lixo:", trash.image, error);
-                })
+                .catch(error => console.error("Erro a caregar a imagem do lixo:", trash.image, error));
         }
     });
 
@@ -937,24 +933,21 @@ export function startGame() {
                     bin.width = img.width;
                     bin.height = img.height;
                 })
-                .catch(error => {
-                    console.error("Erro ao carregar ecoponto:", bin.image, error);
-                })
+                .catch(error => console.error("Erro ao carregar ecoponto:", bin.image, error));
         }
     })
 
     randomTrashPos();
     render();
-
 }
 
 export function checkGameFinished() {
     if (planetHealth === 0) {
-        console.log("😔 Perdeste! Não conseguiste salvar o planeta a tempo...");
         showGameOver();
         return true;
-    } else if (trashes.length === 0 && inventoryItems.length === 0) {
-        console.log("🎉 Parabéns, conseguiste salvar o planeta a tempo!!!");
+    }
+    
+    if (trashes.length === 0 && inventoryItems.length === 0) {
         winGame();
         victory();
         return true;
@@ -972,12 +965,9 @@ function victory() {
 
     marcio.x = canvas.width / 2 - marcio.W / 2;
     marcio.y = canvas.height / 2 - marcio.frameH / 2;
-
     marcio.dance();
 
-    setTimeout(() => {
-        window.location.href = "/";
-    }, 10000);
+    setTimeout(() => window.location.href = "/", 10000);
 }
 
 // ========================================
@@ -985,11 +975,9 @@ function victory() {
 // ========================================
 
 function render() {
-
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (checkGameFinished()) {
-        return;
-    }
+
+    if (checkGameFinished()) return;
 
     if (currentScene === "main") {
         drawTrash();
@@ -1006,6 +994,7 @@ function render() {
 
     drawNotifications();
     drawExitPrompt();
+    
     requestAnimationFrame(render);
 }
 
