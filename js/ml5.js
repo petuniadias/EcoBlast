@@ -11,12 +11,12 @@ let camOn = false;
 let gameStarted = false;
 let wasHandOpen = false;
 
-// 👋 Recebe as mãos detectadas
+// Recebe as mãos detectadas
 function gotHands(results) {
   hands = results;
 }
 
-// 🔛 Liga a câmara
+// Liga a câmara
 export function turnCamOn() {
   navigator.mediaDevices.getUserMedia({ video: true }).then((stream) => {
     video.elt.srcObject = stream;
@@ -25,7 +25,7 @@ export function turnCamOn() {
   });
 }
 
-// 🔴 Desliga a câmara
+// Desliga a câmara
 export function turnCamOff() {
   if (handPose) handPose.detectStop();
   if (video.elt.srcObject)
@@ -38,12 +38,12 @@ export function turnCamOff() {
 // ========================================
 
 const ml5Sketch = (p) => {
-  // 📦 Carrega o modelo HandPose
+  // Carrega o modelo HandPose
   p.preload = () => {
     handPose = ml5.handPose({ flipped: false }, p.VIDEO);
   };
 
-  // ⚙️ Configuração inicial
+  // Configuração inicial
   p.setup = () => {
     let ml5Canvas = p.createCanvas(240, 180);
     ml5Canvas.parent("ml5-video-container");
@@ -73,7 +73,7 @@ const ml5Sketch = (p) => {
     });
   }
   
-  // ✅ Quando o vídeo estiver pronto
+  // Quando o vídeo estiver pronto
   async function videoLoaded() {
     await waitForVideoReady(video.elt);
     handPose.detectStart(video.elt, gotHands);
@@ -83,7 +83,7 @@ const ml5Sketch = (p) => {
     }
   }
 
-  // 🎨 Loop principal
+  // Loop principal
   p.draw = () => {
     if (!camOn) {
       p.clear(0);
@@ -99,15 +99,15 @@ const ml5Sketch = (p) => {
 
       p.noStroke();
 
-      // ✋ Distância entre dedo e polegar
+      // Distância entre dedo e polegar
       let d = p.dist(index.x, index.y, thumb.x, thumb.y);
       const isHandOpen = d > 10;
 
-      // 🗑️ Pega no lixo se mão aberta
+      // Pega no lixo se mão aberta
       if (isHandOpen && !wasHandOpen) pickUpTrash();
       wasHandOpen = isHandOpen;
 
-      // 🔴 Indicador visual
+      // Indicador visual
       if (isHandOpen) p.fill(255, 255, 0);
       else p.fill(255, 0, 255);
       p.circle(index.x, index.y, 10);
@@ -118,7 +118,7 @@ const ml5Sketch = (p) => {
   };
 };
 
-// 🔑 Inicializa ML5 + P5
+// Inicializa ML5 + P5
 export function initML5() {
   new p5(ml5Sketch);
 }

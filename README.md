@@ -40,7 +40,7 @@ Main visual components and their interactions:
 ## 🕹️ User Interactions
 
 #### Character movement
-- **W, A, S, D**
+- **W, A, S, D** or **Up, Down, Right, Left arrows**
 
 #### Interface interaction
 - **Cursor do mouse** (cliques)
@@ -49,12 +49,11 @@ Main visual components and their interactions:
 - **Drag and drop**  
 
 #### Picking up trash
-- **Camera (ML5)** — detects the pointing gesture
-ou  
+- **Camera (ML5)** — detects when the index and thumb are close together
+or 
 - **“E” key**
 
 
 ## 🧠 ML5.js Integration
 
-- When collecting trash, the user points their finger.  
-- When winning the game, the character performs a **victory dance** when **body movement** is detected.
+- When collecting trash, the user closes their index and thumb.  

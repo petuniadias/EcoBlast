@@ -39,6 +39,6 @@ export function drawHealth() {
 
 export function removeHealth(amount)  {
     if (!checkGameFinished()) {
-        planetHealth = (0, planetHealth - amount);
+        planetHealth = Math.max(0, planetHealth - amount);
     }
 }

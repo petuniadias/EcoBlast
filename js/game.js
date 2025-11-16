@@ -10,7 +10,6 @@ import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
 import { fadeOut } from './main.js';
 import { planetHealth, drawHealth, removeHealth } from './planet.js';
 
-// inicializa o vídeo e ml5
 window.addEventListener('load', initML5);
 
 // ========================================
@@ -334,6 +333,7 @@ function showGameOver() {
     fadeOut();
     playSound("../assets/sound/gameOverSound.wav");
     
+    canvas.style.backgroundColor = "#222E89";
     currentScene = "gameOver";
     exitBtn.style.display = "none";
     menuBtn.style.display = "none";
@@ -714,7 +714,7 @@ function isPointInsideRect(x, y, rect) {
            y >= rect.y && y <= rect.y + rect.h
 }
 
-// 🔄 REDIMENSIONAMENTO
+// REDIMENSIONAMENTO
 window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;

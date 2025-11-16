@@ -6,7 +6,7 @@ const BASE_PATH = '../assets/images/Marcio';
 
 export const DEFAULT_OUTFIT_ID = 'classic';
 
-// 🧥 Lista de outfits
+// Lista de outfits
 export const OUTFITS = [
     {
         id: 'classic',
@@ -83,7 +83,7 @@ export const OUTFITS = [
     }
 ];
 
-// 🔍 Buscar outfit por ID
+// Buscar outfit por ID
 export function getOutfitById(id) {
     return OUTFITS.find(outfit => outfit.id === id);
 }
@@ -123,19 +123,19 @@ function ensureDefaultUnlocked(set) {
     return set;
 }
 
-// 🔓 Obter IDs desbloqueados
+// Obter IDs desbloqueados
 export function getUnlockedOutfitIds() {
     const stored = readJsonFromStorage(UNLOCK_STORAGE_KEY, []);
     const set = new Set(Array.isArray(stored) ? stored : []);
     return ensureDefaultUnlocked(set);
 }
 
-// ✅ Verifica se um outfit está desbloqueado
+// Verifica se um outfit está desbloqueado
 export function isOutfitUnlocked(id) {
     return getUnlockedOutfitIds().has(id);
 }
 
-// 🔓 Marcar outfit como desbloqueado
+// Marcar outfit como desbloqueado
 export function markOutfitUnlocked(id, { queueAnimation = true } = {}) {
     if (!id) return false;
     const set = getUnlockedOutfitIds();
@@ -148,7 +148,7 @@ export function markOutfitUnlocked(id, { queueAnimation = true } = {}) {
     return true;
 }
 
-// ➕ Adiciona animação de desbloqueio à fila
+// Adiciona animação de desbloqueio à fila
 export function enqueueUnlockAnimation(id) {
     if (!id) return;
     const queue = readJsonFromStorage(UNLOCK_ANIMATION_QUEUE_KEY, []);
@@ -162,7 +162,7 @@ export function enqueueUnlockAnimation(id) {
     }
 }
 
-// 📤 Consome fila de animações
+// Consome fila de animações
 export function consumeUnlockAnimationQueue() {
     const queue = readJsonFromStorage(UNLOCK_ANIMATION_QUEUE_KEY, []);
     writeJsonToStorage(UNLOCK_ANIMATION_QUEUE_KEY, []);
@@ -193,7 +193,7 @@ export function getMissionState(outfit, stats = {}) {
     };
 }
 
-// 🔓 Outfits prontos para desbloquear
+// Outfits prontos para desbloquear
 export function getOutfitsReadyToUnlock(stats = {}) {
     return OUTFITS.filter(outfit => {
         if (!outfit.mission) return false;
