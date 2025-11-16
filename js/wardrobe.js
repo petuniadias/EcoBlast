@@ -1,33 +1,43 @@
-import { canvas, ctx } from './main.js';
+// ========================================
+// 👗 SELEÇÃO DOS OUTFITS
+// ========================================
+
+import { canvas, ctx } from "./main.js";
 import {
   OUTFITS,
   DEFAULT_OUTFIT_ID,
   getMissionState,
-  consumeUnlockAnimationQueue
-} from './outfits.js';
+  consumeUnlockAnimationQueue,
+} from "./outfits.js";
 
-const STATS_KEY = 'ecoDashStats';
-const MENU_URL = '../index.html';
-
+// 🌟 Constantes e imagens
+const STATS_KEY = "ecoDashStats";
+const MENU_URL = "../index.html";
 canvas.style.backgroundImage = 'url("../assets/images/FLORESTA.svg")';
 
 const outfitImages = new Map();
 const arrowLeftImg = new Image();
-arrowLeftImg.src = '../assets/images/setas/seta_E.svg';
+arrowLeftImg.src = "../assets/images/setas/seta_E.svg";
 const arrowRightImg = new Image();
-arrowRightImg.src = '../assets/images/setas/seta_D.svg';
+arrowRightImg.src = "../assets/images/setas/seta_D.svg";
 const lockImages = {
   locked: new Image(),
-  unlocked: new Image()
+  unlocked: new Image(),
 };
-lockImages.locked.src = '../assets/images/cadeado/LOCKED.svg';
-lockImages.unlocked.src = '../assets/images/cadeado/UNLOCKED.svg';
+lockImages.locked.src = "../assets/images/cadeado/LOCKED.svg";
+lockImages.unlocked.src = "../assets/images/cadeado/UNLOCKED.svg";
 
-let equippedOutfitId = sessionStorage.getItem('selectedOutfit') || DEFAULT_OUTFIT_ID;
-let currentIndex = Math.max(0, OUTFITS.findIndex(outfit => outfit.id === equippedOutfitId));
+// 🧍 Estado do outfit
+let equippedOutfitId =
+  sessionStorage.getItem("selectedOutfit") || DEFAULT_OUTFIT_ID;
+let currentIndex = Math.max(
+  0,
+  OUTFITS.findIndex((outfit) => outfit.id === equippedOutfitId)
+);
 if (currentIndex === -1) currentIndex = 0;
 
-OUTFITS.forEach(outfit => {
+// 📸 Pré-carrega imagens dos outfits
+OUTFITS.forEach((outfit) => {
   const img = new Image();
   img.src = outfit.preview;
   img.onload = markSceneDirty;
@@ -35,31 +45,34 @@ OUTFITS.forEach(outfit => {
   outfitImages.set(outfit.id, img);
 });
 
+// 📊 Estatísticas e layout
 let stats = loadStats();
-let statsTimer = 0;
 let layout = null;
 let needsLayout = true;
 let feedback = null;
 const pendingUnlockIds = new Set(consumeUnlockAnimationQueue());
 const lockAnimations = new Map();
 
+// ========================================
+// 🔹 FUNÇÕES UTILITÁRIAS
+// ========================================
+
 function loadStats() {
   try {
-  const stored = sessionStorage.getItem(STATS_KEY);
-    if (!stored) return {};
-    const parsed = JSON.parse(stored);
-    if (!parsed || typeof parsed !== 'object') return {};
-    return parsed;
+    const stored = sessionStorage.getItem(STATS_KEY);
+    return stored ? JSON.parse(stored) || {} : {};
   } catch (error) {
-    console.warn('Falha ao ler estatísticas do jogador:', error);
+    console.warn("Falha ao ler estatísticas do jogador:", error);
     return {};
   }
 }
 
+// Marca para reconstruir layout
 function markSceneDirty() {
   needsLayout = true;
 }
 
+// Constroi layout de painéis e botões
 function buildLayout() {
   const panelWidth = Math.min(420, Math.max(320, canvas.width * 0.38));
   const panelHeight = Math.min(300, Math.max(240, canvas.height * 0.48));
@@ -74,14 +87,12 @@ function buildLayout() {
   }
   const panelY = Math.max(72, canvas.height / 2 - panelHeight / 2 - 12);
   const missionY = panelY;
-
   const arrowPadding = Math.min(32, panelWidth * 0.08);
   const arrowAreaWidth = Math.max(42, Math.min(60, panelWidth * 0.14));
   const innerWidth = Math.max(160, panelWidth - arrowAreaWidth * 2);
   const previewSize = Math.min(innerWidth - 24, 220);
   const previewX = panelX + arrowAreaWidth + (innerWidth - previewSize) / 2;
   const previewY = panelY + (panelHeight - previewSize) / 2;
-
   const buttonWidth = 180;
   const buttonHeight = 58;
   const buttonSpacing = 36;
@@ -92,7 +103,6 @@ function buildLayout() {
   }
   const confirmX = groupCenter - buttonSpacing / 2 - buttonWidth;
   const cancelX = groupCenter + buttonSpacing / 2;
-
   return {
     panel: { x: panelX, y: panelY, w: panelWidth, h: panelHeight },
     missionBox: { x: missionX, y: missionY, w: missionWidth, h: panelHeight },
@@ -103,91 +113,101 @@ function buildLayout() {
         x: panelX + arrowPadding,
         y: panelY + arrowPadding,
         w: arrowAreaWidth,
-        h: panelHeight - arrowPadding * 2
+        h: panelHeight - arrowPadding * 2,
       },
       right: {
         x: panelX + panelWidth - arrowPadding - arrowAreaWidth,
         y: panelY + arrowPadding,
         w: arrowAreaWidth,
-        h: panelHeight - arrowPadding * 2
-      }
+        h: panelHeight - arrowPadding * 2,
+      },
     },
     buttons: {
-      confirm: { x: confirmX, y: buttonY, w: buttonWidth, h: buttonHeight, disabled: false },
-      cancel: { x: cancelX, y: buttonY, w: buttonWidth, h: buttonHeight }
-    }
+      confirm: {
+        x: confirmX,
+        y: buttonY,
+        w: buttonWidth,
+        h: buttonHeight,
+        disabled: false,
+      },
+      cancel: { x: cancelX, y: buttonY, w: buttonWidth, h: buttonHeight },
+    },
   };
 }
 
+// ========================================
+// 🔒 ANIMAÇÕES DO CADEADO
+// ========================================
+
 function startLockAnimation(outfitId, previewSize) {
-  const fallLimit = previewSize + 160;
   lockAnimations.set(outfitId, {
-    phase: 'unlock',
+    phase: "unlock",
     timer: 0,
     offsetY: 0,
     velocity: -0.6,
     opacity: 1,
     gravity: 0.0018 * (previewSize / 220),
-    fallLimit
+    fallLimit: previewSize + 160,
   });
   pendingUnlockIds.delete(outfitId);
 }
 
 function updateLockAnimations(delta) {
   const removals = [];
-  lockAnimations.forEach((state, id) => {
-    if (state.phase === 'unlock') {
-      state.timer += delta;
-      if (state.timer >= 280) {
-        state.phase = 'jump';
-        state.timer = 0;
-        state.offsetY = 0;
-        state.velocity = -0.7 * (state.fallLimit / 300);
+  lockAnimations.forEach((anim, id) => {
+    if (anim.phase === "unlock") {
+      anim.timer += delta;
+      if (anim.timer >= 280) {
+        anim.phase = "jump";
+        anim.timer = 0;
+        anim.offsetY = 0;
+        anim.velocity = -0.7 * (anim.fallLimit / 300);
       }
       return;
     }
 
-    if (state.phase === 'jump') {
-      state.offsetY += state.velocity * delta;
-      state.velocity += state.gravity * delta;
-      if (state.velocity >= 0) {
-        state.phase = 'fall';
+    if (anim.phase === "jump") {
+      anim.offsetY += anim.velocity * delta;
+      anim.velocity += anim.gravity * delta;
+      if (anim.velocity >= 0) {
+        anim.phase = "fall";
       }
       return;
     }
 
-    if (state.phase === 'fall') {
-      state.offsetY += state.velocity * delta;
-      state.velocity += state.gravity * delta;
-      if (state.offsetY > state.fallLimit) {
-        state.phase = 'gone';
-        state.timer = 0;
+    if (anim.phase === "fall") {
+      anim.offsetY += anim.velocity * delta;
+      anim.velocity += anim.gravity * delta;
+      if (anim.offsetY > anim.fallLimit) {
+        anim.phase = "gone";
+        anim.timer = 0;
       }
       return;
     }
 
-    if (state.phase === 'gone') {
-      state.timer += delta;
-      state.opacity = Math.max(0, 1 - state.timer / 280);
-      state.offsetY += state.velocity * delta;
-      state.velocity += state.gravity * delta;
-      if (state.opacity <= 0 || state.offsetY > state.fallLimit + 220) {
+    if (anim.phase === "gone") {
+      anim.timer += delta;
+      anim.opacity = Math.max(0, 1 - anim.timer / 280);
+      anim.offsetY += anim.velocity * delta;
+      anim.velocity += anim.gravity * delta;
+      if (anim.opacity <= 0 || anim.offsetY > anim.fallLimit + 220) {
         removals.push(id);
       }
     }
   });
 
-  removals.forEach(id => {
-    lockAnimations.delete(id);
-  });
+  removals.forEach((id) => lockAnimations.delete(id));
 }
+
+// ========================================
+// 🎨 RENDERIZAÇÃO
+// ========================================
 
 function renderScene(now) {
   if (needsLayout) {
     layout = buildLayout();
     needsLayout = false;
   }
-
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
 
@@ -197,9 +217,8 @@ function renderScene(now) {
   const missionState = getMissionState(outfit, stats);
   layout.buttons.confirm.disabled = missionState.locked;
 
-  if (!missionState.locked && pendingUnlockIds.has(outfit.id)) {
+  if (!missionState.locked && pendingUnlockIds.has(outfit.id))
     startLockAnimation(outfit.id, layout.preview.size);
-  }
 
   drawPanel(outfit, missionState);
   drawMissionBox(outfit, missionState);
@@ -207,47 +226,47 @@ function renderScene(now) {
   drawFeedback(now);
 }
 
+// Desenha botão MENU
 function drawMenuLink() {
   ctx.save();
   ctx.font = "24px 'Press Start 2P'";
-  ctx.fillStyle = '#ffffff';
-  ctx.textBaseline = 'top';
-  ctx.fillText('MENU', layout.menu.x, layout.menu.y);
+  ctx.fillStyle = "#ffffff";
+  ctx.textBaseline = "top";
+  ctx.fillText("MENU", layout.menu.x, layout.menu.y);
   ctx.restore();
 }
 
+// Desenha painel de outfit e preview
 function drawPanel(outfit, missionState) {
   const { panel, preview } = layout;
 
   ctx.save();
-  ctx.fillStyle = '#3b3b3b';
+  ctx.fillStyle = "#3b3b3b";
   ctx.fillRect(panel.x, panel.y, panel.w, panel.h);
   ctx.lineWidth = 6;
-  ctx.strokeStyle = '#8d8d8d';
+  ctx.strokeStyle = "#8d8d8d";
   ctx.strokeRect(panel.x, panel.y, panel.w, panel.h);
   ctx.lineWidth = 4;
-  ctx.strokeStyle = '#5f5f5f';
+  ctx.strokeStyle = "#5f5f5f";
   ctx.strokeRect(panel.x + 8, panel.y + 8, panel.w - 16, panel.h - 16);
 
-  const previewImg = outfitImages.get(outfit.id);
-  if (previewImg && previewImg.complete) {
-    const scale = preview.size / Math.max(previewImg.width, previewImg.height);
-    const drawW = previewImg.width * scale;
-    const drawH = previewImg.height * scale;
+  const img = outfitImages.get(outfit.id);
+  if (img && img.complete) {
+    const scale = preview.size / Math.max(img.width, img.height);
+    const drawW = img.width * scale;
+    const drawH = img.height * scale;
     const drawX = preview.x + (preview.size - drawW) / 2;
     const drawY = preview.y + (preview.size - drawH) / 2;
-    ctx.drawImage(previewImg, drawX, drawY, drawW, drawH);
+    ctx.drawImage(img, drawX, drawY, drawW, drawH);
   } else {
-    ctx.fillStyle = '#1f1f1f';
+    ctx.fillStyle = "#1f1f1f";
     ctx.fillRect(preview.x, preview.y, preview.size, preview.size);
   }
-
   drawArrowImage(layout.arrows.left, arrowLeftImg);
   drawArrowImage(layout.arrows.right, arrowRightImg);
-
-  if (missionState.locked || lockAnimations.has(outfit.id)) {
+  if (missionState.locked || lockAnimations.has(outfit.id))
     drawLockState(preview, outfit, missionState);
-  } else if (outfit.id === equippedOutfitId) {
+  else if (outfit.id === equippedOutfitId) {
     drawEquippedBadge(preview);
   }
 
@@ -284,17 +303,46 @@ function drawLockState(preview, outfit, missionState) {
     return;
   }
 
-  if (animation.phase === 'unlock') {
+  if (animation.phase === "unlock") {
     const progress = Math.min(1, animation.timer / 280);
-    drawLockOverlay(preview, centerX, centerY, lockSize, 0.55 * (1 - progress), 1 - progress, progress);
+    drawLockOverlay(
+      preview,
+      centerX,
+      centerY,
+      lockSize,
+      0.55 * (1 - progress),
+      1 - progress,
+      progress
+    );
     return;
   }
 
-  const overlayAlpha = Math.max(0, 0.45 * Math.max(0, 1 - (animation.timer || 0) / 240));
-  drawLockOverlay(preview, centerX, centerY, lockSize, overlayAlpha, 0, 0, animation);
+  const overlayAlpha = Math.max(
+    0,
+    0.45 * Math.max(0, 1 - (animation.timer || 0) / 240)
+  );
+  drawLockOverlay(
+    preview,
+    centerX,
+    centerY,
+    lockSize,
+    overlayAlpha,
+    0,
+    0,
+    animation
+  );
 }
 
-function drawLockOverlay(preview, centerX, centerY, size, shadeAlpha, lockedAlpha = 0, unlockedAlpha = 0, animation = null) {
+function drawLockOverlay(
+  preview,
+  centerX,
+  centerY,
+  size,
+  shadeAlpha,
+  lockedAlpha = 0,
+  unlockedAlpha = 0,
+  animation = null
+) {
   ctx.save();
   if (shadeAlpha > 0) {
     ctx.fillStyle = `rgba(0, 0, 0, ${shadeAlpha})`;
@@ -308,7 +356,13 @@ function drawLockOverlay(preview, centerX, centerY, size, shadeAlpha, lockedAlph
   if (animation) {
     const alpha = animation.opacity ?? 1;
     if (lockImages.unlocked.complete && alpha > 0) {
-      drawLockImage(lockImages.unlocked, centerX, centerY + animation.offsetY, size, alpha);
+      drawLockImage(
+        lockImages.unlocked,
+        centerX,
+        centerY + animation.offsetY,
+        size,
+        alpha
+      );
     }
   } else if (unlockedAlpha > 0 && lockImages.unlocked.complete) {
     drawLockImage(lockImages.unlocked, centerX, centerY, size, unlockedAlpha);
@@ -329,16 +383,16 @@ function drawLockImage(image, centerX, centerY, size, alpha = 1) {
 
 function drawEquippedBadge(preview) {
   ctx.save();
-  ctx.fillStyle = '#1d7d46';
+  ctx.fillStyle = "#1d7d46";
   ctx.fillRect(preview.x, preview.y - 44, preview.size, 36);
-  ctx.strokeStyle = '#53d98a';
+  ctx.strokeStyle = "#53d98a";
   ctx.lineWidth = 4;
   ctx.strokeRect(preview.x, preview.y - 44, preview.size, 36);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = "#ffffff";
   ctx.font = "16px 'Press Start 2P'";
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('EQUIPPED', preview.x + preview.size / 2, preview.y - 26);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("EQUIPPED", preview.x + preview.size / 2, preview.y - 26);
   ctx.restore();
 }
 
@@ -346,28 +400,33 @@ function drawMissionBox(outfit, missionState) {
   const { missionBox } = layout;
 
   ctx.save();
-  ctx.fillStyle = '#2c2c2c';
+  ctx.fillStyle = "#2c2c2c";
   ctx.fillRect(missionBox.x, missionBox.y, missionBox.w, missionBox.h);
   ctx.lineWidth = 6;
-  ctx.strokeStyle = '#8d8d8d';
+  ctx.strokeStyle = "#8d8d8d";
   ctx.strokeRect(missionBox.x, missionBox.y, missionBox.w, missionBox.h);
   ctx.lineWidth = 4;
-  ctx.strokeStyle = '#5f5f5f';
-  ctx.strokeRect(missionBox.x + 8, missionBox.y + 8, missionBox.w - 16, missionBox.h - 16);
+  ctx.strokeStyle = "#5f5f5f";
+  ctx.strokeRect(
+    missionBox.x + 8,
+    missionBox.y + 8,
+    missionBox.w - 16,
+    missionBox.h - 16
+  );
 
   const innerX = missionBox.x + 24;
   let cursorY = missionBox.y + 32;
 
   ctx.font = "18px 'Press Start 2P'";
-  ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'left';
-  ctx.fillText('MISSION', innerX, cursorY);
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "left";
+  ctx.fillText("MISSION", innerX, cursorY);
   cursorY += 40;
 
   ctx.font = "14px 'Press Start 2P'";
 
   if (!outfit.mission) {
-    wrapText('Available from the start.', missionBox.w - 48).forEach(line => {
+    wrapText("Available from the start.", missionBox.w - 48).forEach((line) => {
       ctx.fillText(line, innerX, cursorY);
       cursorY += 28;
     });
@@ -375,7 +434,7 @@ function drawMissionBox(outfit, missionState) {
     return;
   }
 
-  wrapText(outfit.mission.description, missionBox.w - 48).forEach(line => {
+  wrapText(outfit.mission.description, missionBox.w - 48).forEach((line) => {
     ctx.fillText(line, innerX, cursorY);
     cursorY += 28;
   });
@@ -383,11 +442,15 @@ function drawMissionBox(outfit, missionState) {
   cursorY += 12;
 
   if (missionState.locked) {
-    ctx.fillStyle = '#ff9b4a';
-    ctx.fillText(`Progress: ${missionState.progress}/${missionState.required}`, innerX, cursorY);
+    ctx.fillStyle = "#ff9b4a";
+    ctx.fillText(
+      `Progress: ${missionState.progress}/${missionState.required}`,
+      innerX,
+      cursorY
+    );
   } else {
-    ctx.fillStyle = '#53d98a';
-    ctx.fillText('Mission completed!', innerX, cursorY);
+    ctx.fillStyle = "#53d98a";
+    ctx.fillText("Mission completed!", innerX, cursorY);
   }
 
   ctx.restore();
@@ -397,11 +460,11 @@ function wrapText(text, maxWidth) {
   if (!text) return [];
   ctx.save();
   ctx.font = "14px 'Press Start 2P'";
-  const words = text.split(' ');
+  const words = text.split(" ");
   const lines = [];
-  let currentLine = '';
+  let currentLine = "";
 
-  words.forEach(word => {
+  words.forEach((word) => {
     const testLine = currentLine ? `${currentLine} ${word}` : word;
     if (ctx.measureText(testLine).width <= maxWidth) {
       currentLine = testLine;
@@ -420,46 +483,46 @@ function drawButtons(missionState) {
   const { confirm, cancel } = layout.buttons;
 
   ctx.save();
-  ctx.fillStyle = confirm.disabled ? '#4f5f9d' : '#4f7bff';
+  ctx.fillStyle = confirm.disabled ? "#4f5f9d" : "#4f7bff";
   ctx.fillRect(confirm.x, confirm.y, confirm.w, confirm.h);
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 4;
   ctx.strokeRect(confirm.x, confirm.y, confirm.w, confirm.h);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = "#ffffff";
   ctx.font = "18px 'Press Start 2P'";
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('CONFIRM', confirm.x + confirm.w / 2, confirm.y + confirm.h / 2);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("CONFIRM", confirm.x + confirm.w / 2, confirm.y + confirm.h / 2);
 
-  ctx.fillStyle = '#b13a2b';
+  ctx.fillStyle = "#b13a2b";
   ctx.fillRect(cancel.x, cancel.y, cancel.w, cancel.h);
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = "#ffffff";
   ctx.strokeRect(cancel.x, cancel.y, cancel.w, cancel.h);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText('CANCEL', cancel.x + cancel.w / 2, cancel.y + cancel.h / 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("CANCEL", cancel.x + cancel.w / 2, cancel.y + cancel.h / 2);
   ctx.restore();
 
   if (missionState.locked) {
     ctx.save();
     ctx.font = "14px 'Press Start 2P'";
-    ctx.fillStyle = '#ffdf6b';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.fillStyle = "#ffdf6b";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     const tipY = confirm.y - 20;
     const groupLeft = Math.min(confirm.x, cancel.x);
     const groupRight = Math.max(confirm.x + confirm.w, cancel.x + cancel.w);
     const tipX = (groupLeft + groupRight) / 2;
-    ctx.fillText('Complete mission to unlock!', tipX, tipY);
+    ctx.fillText("Complete mission to unlock!", tipX, tipY);
     ctx.restore();
   }
 }
 
-function setFeedback(message, type = 'info') {
+function setFeedback(message, type = "info") {
   feedback = {
     message,
     type,
     createdAt: performance.now(),
-    duration: 2200
+    duration: 2200,
   };
 }
 
@@ -471,30 +534,36 @@ function drawFeedback(now) {
     return;
   }
 
-  const alpha = elapsed > feedback.duration - 400 ? (feedback.duration - elapsed) / 400 : 1;
+  const alpha =
+    elapsed > feedback.duration - 400 ? (feedback.duration - elapsed) / 400 : 1;
   ctx.save();
-  ctx.textAlign = 'center';
+  ctx.textAlign = "center";
   ctx.font = "16px 'Press Start 2P'";
   ctx.globalAlpha = Math.max(0, alpha);
-  ctx.fillStyle = feedback.type === 'error' ? '#ff9b4a' : '#53d98a';
+  ctx.fillStyle = feedback.type === "error" ? "#ff9b4a" : "#53d98a";
   ctx.fillText(feedback.message, canvas.width / 2, canvas.height - 32);
   ctx.restore();
 }
 
 function pointInRect(rect, x, y) {
-  return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+  return (
+    x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h
+  );
 }
 
-function handleClick(event) {
+function handleClick(e) {
   if (!layout) return;
 
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width;
   const scaleY = canvas.height / rect.height;
-  const x = (event.clientX - rect.left) * scaleX;
-  const y = (event.clientY - rect.top) * scaleY;
+  const x = (e.clientX - rect.left) * scaleX;
+  const y = (e.clientY - rect.top) * scaleY;
 
-  if (pointInRect(layout.menu, x, y) || pointInRect(layout.buttons.cancel, x, y)) {
+  if (
+    pointInRect(layout.menu, x, y) ||
+    pointInRect(layout.buttons.cancel, x, y)
+  ) {
     window.location.href = MENU_URL;
     return;
   }
@@ -517,64 +586,74 @@ function handleClick(event) {
     const outfit = OUTFITS[currentIndex];
     const missionState = getMissionState(outfit, stats);
     if (missionState.locked) {
-      setFeedback('Mission not completed yet!', 'error');
+      setFeedback("Mission not completed yet!", "error");
       return;
     }
     equippedOutfitId = outfit.id;
-  sessionStorage.setItem('selectedOutfit', equippedOutfitId);
-    setFeedback('Outfit equipped!', 'success');
+    sessionStorage.setItem("selectedOutfit", equippedOutfitId);
+    setFeedback("Outfit equipped!", "success");
   }
 }
 
-function handleMouseMove(event) {
+function handleMouseMove(e) {
   if (!layout) return;
 
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width;
   const scaleY = canvas.height / rect.height;
-  const x = (event.clientX - rect.left) * scaleX;
-  const y = (event.clientY - rect.top) * scaleY;
+  const x = (e.clientX - rect.left) * scaleX;
+  const y = (e.clientY - rect.top) * scaleY;
 
-  const hoverable = [layout.menu, layout.arrows.left, layout.arrows.right, layout.buttons.cancel];
+  const hoverable = [
+    layout.menu,
+    layout.arrows.left,
+    layout.arrows.right,
+    layout.buttons.cancel,
+  ];
   if (!layout.buttons.confirm.disabled) {
     hoverable.push(layout.buttons.confirm);
   }
 
-  const hovering = hoverable.some(area => pointInRect(area, x, y));
-  canvas.style.cursor = hovering ? 'pointer' : 'default';
+  const hovering = hoverable.some((area) => pointInRect(area, x, y));
+  canvas.style.cursor = hovering ? "pointer" : "default";
 }
 
-function handleKeyDown(event) {
-  if (event.key === 'ArrowLeft') {
+function handleKeyDown(e) {
+  if (e.key === "ArrowLeft") {
     currentIndex = (currentIndex - 1 + OUTFITS.length) % OUTFITS.length;
     markSceneDirty();
-  } else if (event.key === 'ArrowRight') {
+  } else if (e.key === "ArrowRight") {
     currentIndex = (currentIndex + 1) % OUTFITS.length;
     markSceneDirty();
-  } else if (event.key === 'Enter') {
+  } else if (e.key === "Enter") {
     const outfit = OUTFITS[currentIndex];
     const missionState = getMissionState(outfit, stats);
     if (missionState.locked) {
-      setFeedback('Mission not completed yet!', 'error');
+      setFeedback("Mission not completed yet!", "error");
       return;
     }
     equippedOutfitId = outfit.id;
-  sessionStorage.setItem('selectedOutfit', equippedOutfitId);
-    setFeedback('Outfit equipped!', 'success');
-  } else if (event.key === 'Escape') {
+    sessionStorage.setItem("selectedOutfit", equippedOutfitId);
+    setFeedback("Outfit equipped!", "success");
+  } else if (e.key === "Escape") {
     window.location.href = MENU_URL;
   }
 }
 
-canvas.addEventListener('click', handleClick);
-canvas.addEventListener('mousemove', handleMouseMove);
-window.addEventListener('keydown', handleKeyDown);
-window.addEventListener('resize', () => {
+canvas.addEventListener("click", handleClick);
+canvas.addEventListener("mousemove", handleMouseMove);
+window.addEventListener("keydown", handleKeyDown);
+window.addEventListener("resize", () => {
   needsLayout = true;
   markSceneDirty();
 });
 
+// ========================================
+// ⏱ LOOP PRINCIPAL
+// ========================================
+
 let lastTimestamp = performance.now();
+let statsTimer = 0;
 
 function loop(timestamp) {
   const delta = timestamp - lastTimestamp;

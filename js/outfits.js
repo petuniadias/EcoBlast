@@ -1,7 +1,12 @@
+// ========================================
+// 👕 OUTFITS DO MÁRCIO
+// ========================================
+
 const BASE_PATH = '../assets/images/Marcio';
 
 export const DEFAULT_OUTFIT_ID = 'classic';
 
+// 🧥 Lista de outfits
 export const OUTFITS = [
     {
         id: 'classic',
@@ -78,10 +83,14 @@ export const OUTFITS = [
     }
 ];
 
+// 🔍 Buscar outfit por ID
 export function getOutfitById(id) {
     return OUTFITS.find(outfit => outfit.id === id);
 }
 
+// ========================================
+// 💾 OUTFITS DESBLOQUEADOS
+// ========================================
 const UNLOCK_STORAGE_KEY = 'ecoDashUnlockedOutfits';
 const UNLOCK_ANIMATION_QUEUE_KEY = 'ecoDashUnlockAnimationQueue';
 
@@ -106,6 +115,7 @@ function writeJsonToStorage(key, value) {
     }
 }
 
+// Garante que o outfit padrão está sempre desbloqueado
 function ensureDefaultUnlocked(set) {
     if (!set.has(DEFAULT_OUTFIT_ID)) {
         set.add(DEFAULT_OUTFIT_ID);
@@ -113,16 +123,19 @@ function ensureDefaultUnlocked(set) {
     return set;
 }
 
+// 🔓 Obter IDs desbloqueados
 export function getUnlockedOutfitIds() {
     const stored = readJsonFromStorage(UNLOCK_STORAGE_KEY, []);
     const set = new Set(Array.isArray(stored) ? stored : []);
     return ensureDefaultUnlocked(set);
 }
 
+// ✅ Verifica se um outfit está desbloqueado
 export function isOutfitUnlocked(id) {
     return getUnlockedOutfitIds().has(id);
 }
 
+// 🔓 Marcar outfit como desbloqueado
 export function markOutfitUnlocked(id, { queueAnimation = true } = {}) {
     if (!id) return false;
     const set = getUnlockedOutfitIds();
@@ -135,6 +148,7 @@ export function markOutfitUnlocked(id, { queueAnimation = true } = {}) {
     return true;
 }
 
+// ➕ Adiciona animação de desbloqueio à fila
 export function enqueueUnlockAnimation(id) {
     if (!id) return;
     const queue = readJsonFromStorage(UNLOCK_ANIMATION_QUEUE_KEY, []);
@@ -148,12 +162,16 @@ export function enqueueUnlockAnimation(id) {
     }
 }
 
+// 📤 Consome fila de animações
 export function consumeUnlockAnimationQueue() {
     const queue = readJsonFromStorage(UNLOCK_ANIMATION_QUEUE_KEY, []);
     writeJsonToStorage(UNLOCK_ANIMATION_QUEUE_KEY, []);
     return Array.isArray(queue) ? queue : [];
 }
 
+// ========================================
+// 🎯 Missões e progressos
+// ========================================
 export function getMissionState(outfit, stats = {}) {
     if (!outfit) return { locked: true, progress: 0, required: 0, value: 0 };
 
@@ -175,6 +193,7 @@ export function getMissionState(outfit, stats = {}) {
     };
 }
 
+// 🔓 Outfits prontos para desbloquear
 export function getOutfitsReadyToUnlock(stats = {}) {
     return OUTFITS.filter(outfit => {
         if (!outfit.mission) return false;

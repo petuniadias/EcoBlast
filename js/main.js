@@ -12,7 +12,6 @@ export function fadeOut() {
   });
 }
 
-
 // Fazer com que o tamanho do canvas seja igual ao da janela
 function resize() {
   canvas.width = window.innerWidth;
@@ -22,3 +21,9 @@ resize();
 
 window.addEventListener('resize', resize);
 
+// sound
+
+export function playSound(src) {
+    const audio = new Audio(src);
+    audio.play();
+}
