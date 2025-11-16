@@ -1,46 +1,42 @@
+// ========================================
+// 🌎 MENU PRINCIPAL
+// ========================================
+
 import { canvas, ctx } from './main.js';
 
-// ========================================
-// 🌎 SPRITE DO PLANETA
-// ========================================
-
+// 🪐 Planeta animado
 const sprite = new Image();
 sprite.src = './assets/images/PLANET_mov.svg';
-
-const planetW = 150, planetH = 150, // altura / largura do planeta
-STEP = 160, X = 16, Y = 20;
+const planetW = 150, planetH = 150, STEP = 160, X = 16, Y = 20;
 let frames = 1, currentFrame = 0;
-
 const FPS = 3;
 
+// 📜 Itens do menu
 const items = ["PLAY", "WARDROBE", "HELP"];
 const menuItems = items.map((text, i) => ({
   text,
-  x: 0,   // vai calcular depois
+  x: 0, 
   y: 0,
   width: 0,
   height: 40,
   hovered: false
 }));
 
-
 // ========================================
-// 🚀 RENDERIZAÇÃO DO MENU
+// 🚀 DESENHO DO MENU
 // ========================================
-
 function drawMenu() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const centerX = canvas.width / 2;
   const centerY = canvas.height / 2;
-
-  // espaçamento entre o planeta e os títulos
   const spacing = 30;
-  
+
   let maxTextWidth = 0;
   const totalWidth = planetW + spacing + maxTextWidth;
   const startX = (canvas.width - totalWidth - planetW) / 2;
 
+  // 🌎 Desenha planeta
   const planetX = startX;
   const planetY = centerY - planetH / 2;
 
@@ -49,30 +45,23 @@ function drawMenu() {
     ctx.drawImage(sprite, sx, sy, planetW, planetH, planetX, planetY, planetW, planetH);
   }
 
-// ========================================
-// 🖌️ ESTILOS DOS BOTÕES
-// ========================================
-
+  // 🖌️ Desenha itens do menu
   const lineHeight = 50;
-  
   const menuX = centerX + spacing;
   const menuY = centerY - 50;
-
-  ctx.font = "24px 'Press Start 2P'";
-  ctx.fillStyle = "white";
-  ctx.textBaseline = "middle";
 
   menuItems.forEach((item, i) => {
     item.x = menuX;
     item.y = menuY + i * lineHeight - lineHeight/2;
     item.width = ctx.measureText(item.text).width;
-
+    ctx.fillStyle = "white";
+    ctx.textBaseline = "middle";
     ctx.font = item.hovered ? "36px 'Press Start 2P'" : "24px 'Press Start 2P'";
     ctx.fillText(item.text, item.x, item.y + lineHeight/2);
   });
-
 }
 
+// 🎞️ Animação do planeta
 sprite.onload = () => {
   frames = Math.max(1, Math.floor((sprite.naturalHeight - Y) / STEP));
 
@@ -80,14 +69,12 @@ sprite.onload = () => {
     currentFrame = (currentFrame + 1) % frames;
     drawMenu();
   }, 1000 / FPS);
-
   drawMenu();
 };
 
+// 👆 Hover do mouse
 canvas.addEventListener('mousemove', e => {
-  const mouseX = e.clientX;
-  const mouseY = e.clientY;
-
+  const mouseX = e.clientX, mouseY = e.clientY;
   let hovering = false;
 
   menuItems.forEach(item => {
@@ -102,25 +89,17 @@ canvas.addEventListener('mousemove', e => {
 
   // Muda o cursor do canvas
   canvas.style.cursor = hovering ? 'pointer' : 'default';
-  
   drawMenu();
 });
 
-// ========================================
-// 🖱️ REDIRECIONAMENTO PARA PÁGINAS
-// ========================================
-
+// 🖱️ Click nos itens
 canvas.addEventListener('click', e => {
-  const mouseX = e.clientX;
-  const mouseY = e.clientY;
+  const mouseX = e.clientX, mouseY = e.clientY;
 
   menuItems.forEach(item => {
-    
     if (mouseX >= item.x && mouseX <= item.x + item.width &&
         mouseY >= item.y && mouseY <= item.y + item.height) {
           window.location.href = "./html/" + item.text.toLowerCase() + ".html";
     }
-    
   });
-
 });
