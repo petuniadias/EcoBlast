@@ -1,9 +1,17 @@
+// ========================================
+// 📦 IMPORTS
+// ========================================
+
 import { initML5, turnCamOn, turnCamOff } from './ml5.js';
+import { Marcio } from './marcio.js';
+import { canvas, ctx, playSound } from './main.js';
+import { getOutfitsReadyToUnlock, markOutfitUnlocked } from './outfits.js';
+import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
+import { fadeOut } from './main.js';
+import { planetHealth, drawHealth, removeHealth } from './planet.js';
 
-
-window.addEventListener('load', () => {
-    initML5(); // inicializa o vídeo e ml5
-});
+// inicializa o vídeo e ml5
+window.addEventListener('load', initML5);
 
 // ========================================
 // 🎮 CONFIGURAÇÕES GERAIS
@@ -12,7 +20,8 @@ window.addEventListener('load', () => {
 const TRASH_SIZE = 88; // tamanho do lixo
 const INVENTORY_RESERVED_HEIGHT = 220; // reserva zona inferior para o inventário
 let currentScene = "main"; // cena princiapal
-let gameFinished = false;
+
+const notifications = [];
 
 // carregar as imagens
 
@@ -29,18 +38,41 @@ function loadImage(src) {
 // 🧍‍♂️ PERSONAGEM (MÁRCIO)
 // ========================================
 
-import { Marcio } from './marcio.js';
-import { canvas, ctx, playSound } from './main.js';
-import { getOutfitsReadyToUnlock, markOutfitUnlocked } from './outfits.js';
-import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
-import { fadeOut } from './main.js';
-//planet status
-import { planetHealth, drawHealth, removeHealth } from './planet.js';
-
 let marcio = new Marcio(ctx, canvas); // intancia o márcio
 
 // Define resolução de colisão do Márcio contra o lixo
-marcio.setCollisionResolver((nextRect) => {
+marcio.setCollisionResolver(resolveMarcioCollision);
+
+// ========================================
+// 📊 ESTATÍSTICAS DO JOGADOR
+// ========================================
+
+const STATS_KEY = 'ecoDashStats';
+const defaultStats = {
+    trashCollected: 0,
+    trashSortedCorrect: 0,
+    trashSortedWrong: 0,
+    gamesWon: parseInt(sessionStorage.getItem('wins')) || 0
+};
+
+const TRASH_SPAWN_MARGIN = 80;
+const MAX_POSITION_ATTEMPTS = 150;
+
+const playerStats = loadPlayerStats();
+savePlayerStats();
+
+// ========================================
+// 🖥️ INTERFACE DO UTILIZADOR
+// ========================================
+
+setupMenuButtons();
+camToggle();
+
+// ========================================
+// ✨ FUNÇÕES — PERSONAGEM / COLISÕES
+// ========================================
+
+function resolveMarcioCollision(nextRect) {
     if (currentScene !== 'main') return nextRect; // colisão apenas na floresta
 
     // Movimento proposto
@@ -114,50 +146,11 @@ marcio.setCollisionResolver((nextRect) => {
     }
 
     return { x: rx, y: ry, width: rw, height: rh };
-});
-
-const STATS_KEY = 'ecoDashStats';
-const defaultStats = {
-    trashCollected: 0,
-    trashSortedCorrect: 0,
-    trashSortedWrong: 0,
-    gamesWon: parseInt(sessionStorage.getItem('wins')) || 0
-};
-
-const TRASH_SPAWN_MARGIN = 80;
-const MAX_POSITION_ATTEMPTS = 150;
-
-const playerStats = loadPlayerStats();
-savePlayerStats();
-
-const notifications = [];
-
-function loadPlayerStats() {
-    try {
-        const stored = sessionStorage.getItem(STATS_KEY);
-        if (stored) {
-            const parsed = JSON.parse(stored);
-            return { ...defaultStats, ...parsed };
-        }
-    } catch (error) {
-        console.warn('Falha ao carregar estatísticas do jogador:', error);
-    }
-    return { ...defaultStats };
 }
 
-function savePlayerStats() {
-    try {
-        sessionStorage.setItem(STATS_KEY, JSON.stringify(playerStats));
-    } catch (error) {
-        console.warn('Falha ao guardar estatísticas do jogador:', error);
-    }
-}
-
-function incrementStat(key, amount = 1) {
-    playerStats[key] = (playerStats[key] || 0) + amount;
-    savePlayerStats();
-    checkForNewOutfits();
-}
+// ========================================
+// 🔔 NOTIFICAÇÕES
+// ========================================
 
 function addNotification(message) {
     notifications.push({
@@ -210,6 +203,10 @@ function drawNotifications() {
     ctx.restore();
 }
 
+// ========================================
+// 🎽 ROUPAS (OUTFITS)
+// ========================================
+
 function checkForNewOutfits() {
     const ready = getOutfitsReadyToUnlock(playerStats);
     ready.forEach(outfit => {
@@ -221,80 +218,132 @@ function checkForNewOutfits() {
 }
 
 // ========================================
-// 🚀 USER INTERFACE
+// 💾 ESTATÍSTICAS
 // ========================================
 
-/* MENU BTN */
-const menuBtn = document.querySelector('#menuBtn');
-const exitBtn = document.querySelector('#exitBtn');
-const ecopontos = document.getElementById('ecopontos');
+function loadPlayerStats() {
+    try {
+        const stored = sessionStorage.getItem(STATS_KEY);
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            return { ...defaultStats, ...parsed };
+        }
+    } catch (error) {
+        console.warn('Falha ao carregar estatísticas do jogador:', error);
+    }
+    return { ...defaultStats };
+}
 
-menuBtn?.addEventListener('click', () => {
-    if (exitPrompt) return;
-    openExitPrompt({
-        target: 'menu',
-        title: 'Sair para o menu?',
-        confirmLabel: 'Sim, sair',
-        cancelLabel: 'Ficar'
+function savePlayerStats() {
+    try {
+        sessionStorage.setItem(STATS_KEY, JSON.stringify(playerStats));
+    } catch (error) {
+        console.warn('Falha ao guardar estatísticas do jogador:', error);
+    }
+}
+
+function incrementStat(key, amount = 1) {
+    playerStats[key] = (playerStats[key] || 0) + amount;
+    savePlayerStats();
+    checkForNewOutfits();
+}
+
+// ========================================
+// 🔘 MENU
+// ========================================
+
+function setupMenuButtons() {
+    const menuBtn = document.querySelector('#menuBtn');
+    const exitBtn = document.querySelector('#exitBtn');
+    const ecopontos = document.getElementById('ecopontos');
+
+    menuBtn?.addEventListener('click', () => {
+        if (exitPrompt) return;
+        openExitPrompt({
+            target: 'menu',
+            title: 'Sair para o menu?',
+            confirmLabel: 'Sim, sair',
+            cancelLabel: 'Ficar'
+        });
     });
-});
 
-exitBtn?.addEventListener('click', () => {
-    if (exitPrompt || currentScene !== "ecopontos") return;
-    showMain();
-});
+    exitBtn?.addEventListener('click', () => {
+        if (exitPrompt || currentScene !== "ecopontos") return;
+        showMain();
+    });
+}
 
-/* EXIT BTN (já registado acima, evitar duplicação) */
+
 
 // ========================================
-// 🖼️ CENAS
+// 📸 CÂMARA
 // ========================================
 
-// MAIN
+//camara
+
+function camToggle() {
+    const camDisabled = new Image();
+    camDisabled.src = "../assets/images/NO CAMARA.svg";
+    // camDisabled.style.display = "none";
+
+    const camActive = new Image();
+    camActive.src = "../assets/images/CAMARA.svg";
+    camDisabled.style.display = "block";
+    camActive.classList.add("camara");
+    camDisabled.classList.add("camara");
+
+    document.body.appendChild(camActive);
+    document.body.appendChild(camDisabled);
+
+    camActive.addEventListener("click", () => {
+        camActive.style.display = "none";
+        camDisabled.style.display = "block";
+        turnCamOff();
+    });
+
+    camDisabled.addEventListener("click", () => {
+        camDisabled.style.display = "none";
+        camActive.style.display = "block";
+        turnCamOn();
+    });
+}
+
+camToggle();
+
+// ========================================
+// 📸 CENAS
+// ========================================
+
 function showMain() {
     currentScene = "main";
-
     exitBtn.style.display = "none";
     ecopontos.style.display = "block";
     canvas.style.backgroundImage = 'url("/assets/images/FLORESTA.svg")';
     menuBtn.style.display = "block";
 }
 
-ecopontos.addEventListener('click', () => {
-    showEcopontos();
-});
-
-// ECOPONTOS
 function showEcopontos() {
     currentScene = "ecopontos";
-
     ecopontos.style.display = "none";
-
     exitBtn.style.display = "flex";
     menuBtn.style.display = "none";
-
     canvas.style.backgroundImage = "none";
     canvas.style.backgroundColor = "#222E89";
-
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
 }
 
-// GAME OVER
 function showGameOver() {
     fadeOut();
     playSound("../assets/sound/gameOverSound.wav");
     
     currentScene = "gameOver";
-
     exitBtn.style.display = "none";
     menuBtn.style.display = "none";
     ecopontos.style.display = "none";
+
     drawGameOver();
 
-    setTimeout(() => {
-        window.location.href = "/";
-    }, 10000);
+    setTimeout(() => window.location.href = "/", 10000);
 }
 
 function drawGameOver() {
@@ -302,6 +351,7 @@ function drawGameOver() {
     ctx.font = "bold 20px 'Press Start 2P'";
     ctx.textAlign = "center";
     ctx.fillText("YOU DIDN'T SAVE THE PLANET IN TIME...", canvas.width / 2, canvas.height / 2);
+
     setTimeout(() => {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = "red";
@@ -312,72 +362,49 @@ function drawGameOver() {
 
 }
 
+// Event listeners
+ecopontos.addEventListener('click', showEcopontos);
+
 // ========================================
 // 🗑️ LIXO
 // ========================================
 
 const trashes = [
-    {   
-        name: "saco plástico",
-        x: 200,
-        y: 100,
-        bin: "yellow",
-        image: "/assets/images/lixo/SACO PLÁSTICO.svg"
-    },
-    { 
-        name: "garrafa de vinho",
-        x: 500, 
-        y: 100,
-        bin: "green",
-        image: '/assets/images/lixo/GARRAFA DE VINHO.svg' 
-    },
-    {   
-        name: "caixa de cartão",
-        x: 270,
-        y: 270,
-        bin: "blue",
-        image: "/assets/images/lixo/CAIXA DE CARTÃO.svg"
-    },
-    { 
-        name: "lata de refrigerante",
-        x: 120, 
-        y: 100,
-        bin: "yellow",
-        image: '/assets/images/lixo/LATA DE REFRIGERANTE.svg' 
-    },
-    {   
-        name: "frasco de vidro",
-        x: 370,
-        y: 370,
-        bin: "green",
-        image: "/assets/images/lixo/FRASCO DE VIDRO.svg"
-    }
+    { name: "saco plástico", x: 200, y: 100, bin: "yellow", image: "/assets/images/lixo/SACO PLÁSTICO.svg" },
+    { name: "garrafa de vinho", x: 500, y: 100, bin: "green", image: '/assets/images/lixo/GARRAFA DE VINHO.svg' },
+    { name: "caixa de cartão", x: 270, y: 270, bin: "blue", image: "/assets/images/lixo/CAIXA DE CARTÃO.svg" },
+    { name: "lata de refrigerante", x: 120, y: 100, bin: "yellow", image: '/assets/images/lixo/LATA DE REFRIGERANTE.svg' },
+    { name: "frasco de vidro", x: 370, y: 370, bin: "green", image: "/assets/images/lixo/FRASCO DE VIDRO.svg" }
 ];
 
 function drawTrash() {
     trashes.forEach(trash => {
         if(!inventoryItems.includes(trash) && trash.img) {
             ctx.drawImage(trash.img, trash.x, trash.y, trash.width, trash.height);
-
-            if (hoverTrash === trash) {
-                ctx.strokeStyle = "red";
-                ctx.lineWidth = 3;
-                ctx.strokeRect(trash.x, trash.y, trash.width, trash.height);
-            }
+            if (hoverTrash === trash) drawTrashHover(trash);
         }   
     });
+}
+
+function drawTrashHover(trash) {
+    ctx.strokeStyle = "red";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(trash.x, trash.y, trash.width, trash.height);
 }
 
 function randomTrashPos() {
     // Usa posicionamento seguro evitando árvores e sobreposição
     trashes.forEach(trash => {
-        if (inventoryItems.includes(trash)) return;
-        if (!trash.width || !trash.height) return;
-        const position = findSafeTrashPosition(trash);
-        trash.x = position.x;
-        trash.y = position.y;
+        if (inventoryItems.includes(trash) || !trash.width || !trash.height) return;
+        const pos = findSafeTrashPosition(trash);
+        trash.x = pos.x;
+        trash.y = pos.y;
     });
 }
+
+// ========================================
+// 📐 POSICIONAMENTO SEGURO
+// ========================================
 
 function getTreeZonesForCanvas() {
     return getTreeZones(canvas.width, canvas.height);
@@ -402,7 +429,8 @@ function getMl5ReservedRect() {
 
 function getReservedRects() {
     const reserved = [];
-    // Zona do inventário (parte de baixo do ecrã)
+
+    // Inventário
     reserved.push({
         x: 0,
         y: Math.max(0, canvas.height - INVENTORY_RESERVED_HEIGHT),
@@ -410,11 +438,11 @@ function getReservedRects() {
         height: INVENTORY_RESERVED_HEIGHT
     });
 
-    // Zona da câmara ML5/p5 (se existir)
+    // Câmara ML5
     const ml5Rect = getMl5ReservedRect();
     if (ml5Rect) reserved.push(ml5Rect);
 
-    // Zona inicial do Márcio (evitar spawn por baixo do jogador ao iniciar)
+    // Márcio inicial
     try {
         const mw = Math.max(40, marcio?.W || 0);
         const mh = Math.max(60, marcio?.frameH || 0);
@@ -441,19 +469,13 @@ function generateCandidateRect(width, height, zones, reservedRects) {
     const candidate = {
         x: TRASH_SPAWN_MARGIN + (usableWidth > 0 ? Math.random() * usableWidth : 0),
         y: TRASH_SPAWN_MARGIN + (usableHeight > 0 ? Math.random() * usableHeight : 0),
-        width,
-        height
+        width, height
     };
 
-    if (rectIntersectsAnyZone(candidate, zones)) {
-        return null;
-    }
+    if (rectIntersectsAnyZone(candidate, zones)) return null;
 
     // evitar zonas reservadas (inventário, câmara ML5)
-    if (Array.isArray(reservedRects)) {
-        const hitReserved = reservedRects.some(r => rectanglesOverlap(candidate, r));
-        if (hitReserved) return null;
-    }
+    if (reservedRects?.some(r => rectanglesOverlap(candidate, r))) return null;
 
     return candidate;
 }
@@ -469,99 +491,63 @@ function findSafeTrashPosition(trash) {
         if (!candidate) continue;
 
         const overlaps = trashes.some(other => {
-            if (other === trash) return false;
-            if (inventoryItems.includes(other)) return false;
+            if (other === trash || inventoryItems.includes(other)) return false;
             if (!other.width || !other.height) return false;
             if (typeof other.x !== 'number' || typeof other.y !== 'number') return false;
-            return rectanglesOverlap(candidate, {
-                x: other.x,
-                y: other.y,
-                width: other.width,
-                height: other.height
-            });
+            return rectanglesOverlap(candidate, other);
         });
 
-        if (!overlaps) {
-            return { x: candidate.x, y: candidate.y };
-        }
+        if (!overlaps) return { x: candidate.x, y: candidate.y };
     }
 
-    const centerX = Math.max(TRASH_SPAWN_MARGIN, canvas.width / 2 - width / 2);
-    const maxX = Math.max(TRASH_SPAWN_MARGIN, canvas.width - width - TRASH_SPAWN_MARGIN);
-    const safeX = Math.min(centerX, maxX);
-
-    const minSafeYFromZones = zones.reduce((acc, zone) => {
-        return Math.max(acc, zone.y + zone.height + TRASH_SPAWN_MARGIN);
-    }, TRASH_SPAWN_MARGIN);
-
-    const maxY = Math.max(TRASH_SPAWN_MARGIN, canvas.height - height - TRASH_SPAWN_MARGIN);
-    let safeY = Math.min(Math.max(minSafeYFromZones, canvas.height / 2 - height / 2), maxY);
-
-    let fallbackRect = { x: safeX, y: safeY, width, height };
-
-    if (rectIntersectsAnyZone(fallbackRect, zones)) {
-        fallbackRect.y = minSafeYFromZones;
-    }
-
-    const others = trashes.filter(other => {
-        if (other === trash) return false;
-        if (inventoryItems.includes(other)) return false;
-        return other.width && other.height && typeof other.x === 'number' && typeof other.y === 'number';
-    });
-
-    const maxXLimit = Math.max(TRASH_SPAWN_MARGIN, canvas.width - width - TRASH_SPAWN_MARGIN);
-
-    for (let offset = 0; offset < others.length + 6; offset++) {
-        const hitsReserved = reservedRects && reservedRects.some(r => rectanglesOverlap(fallbackRect, r));
-        if (!rectIntersectsAnyZone(fallbackRect, zones) && !hitsReserved) {
-            const overlaps = others.some(other => {
-                return rectanglesOverlap(fallbackRect, {
-                    x: other.x,
-                    y: other.y,
-                    width: other.width,
-                    height: other.height
-                });
-            });
-
-            if (!overlaps) {
-                return { x: fallbackRect.x, y: fallbackRect.y };
-            }
-        }
-
-        fallbackRect.y += height + 24;
-        if (fallbackRect.y > maxY) {
-            fallbackRect.y = minSafeYFromZones;
-            fallbackRect.x += width + 24;
-            if (fallbackRect.x > maxXLimit) {
-                fallbackRect.x = TRASH_SPAWN_MARGIN;
-            }
-        }
-    }
-
-    const finalY = Math.min(Math.max(minSafeYFromZones, TRASH_SPAWN_MARGIN), maxY);
-    return {
-        x: TRASH_SPAWN_MARGIN,
-        y: finalY
-    };
+    // fallback
+    const minY = zones.reduce((acc, zone) => Math.max(acc, zone.y + zone.height + TRASH_SPAWN_MARGIN), TRASH_SPAWN_MARGIN);
+    return { x: TRASH_SPAWN_MARGIN, y: Math.min(canvas.height / 2, canvas.height - height - TRASH_SPAWN_MARGIN, minY) };
 }
 
 /* COLLISION */
 
 function checkCollision(player, trash, padding) {
-    return (
-        player.x + player.W > trash.x - padding &&
-        player.x < trash.x + trash.width + padding &&
-        player.y + player.frameH > trash.y - padding &&
-        player.y < trash.y + trash.height + padding
-    );
+    return player.x + player.W > trash.x - padding &&
+           player.x < trash.x + trash.width + padding &&
+           player.y + player.frameH > trash.y - padding &&
+           player.y < trash.y + trash.height + padding;
 }
 
 // ========================================
 // 📦 INVENTÁRIO
 // ========================================
 
+export const inventoryItems = [];
+export let hoverTrash = null;
+
+// 📦 IMAGEM INVENTÁRIO
 const inventory = new Image();
 inventory.src = "../assets/images/INVENTORY.svg";
+
+// 📌 SLOTS
+let slots = createSlots();
+
+function createSlots() {
+    const numSlots = 9;
+    const slotSpacing = 110;
+    const slotY = canvas.height - 120;
+    const totalWidth = (numSlots - 1) * slotSpacing;
+    const startX = (canvas.width / 2) - (totalWidth / 2);
+
+    const slots = [];
+
+    for (let i = 0; i < numSlots; i++) {
+        slots.push({
+            x: startX + i * slotSpacing,
+            y: slotY
+        });
+    }
+
+    return slots;
+}
+
+// 🖌️ DESENHAR INVENTÁRIO
 
 function drawInventory() {
     if (!inventory.complete) return;
@@ -585,72 +571,60 @@ function drawInventory() {
     });
 }
 
-export const inventoryItems = [];
-
+// 🖱️ CLICK NOS ITENS DO INVENTÁRIO
 canvas.addEventListener("click", (e) => {
     const mouseX = e.clientX;
     const mouseY = e.clientY;
 
-    if (exitPrompt) {
-        handleExitPromptClick(mouseX, mouseY);
-        return;
-    }
-
+    if (exitPrompt) return handleExitPromptClick(mouseX, mouseY);
     if (currentScene === "ecopontos") return;
 
     inventoryItems.forEach((trash, index) => {
         const slot = slots[index];
-        if (
-            mouseX >= slot.x - TRASH_SIZE/2 &&
-            mouseX <= slot.x + TRASH_SIZE/2 &&
-            mouseY >= slot.y - TRASH_SIZE/2 &&
-            mouseY <= slot.y + TRASH_SIZE/2
-        ) {
-            // Ao clicar num item do inventário devolve ao mapa numa posição segura
-            const position = findSafeTrashPosition(trash);
-            trash.x = position.x;
-            trash.y = position.y;
-            inventoryItems.splice(index, 1);
-            console.log("Devolveu o lixo:", trash.name);
+
+        const clicked = mouseX >= slot.x - TRASH_SIZE/2 &&
+                        mouseX <= slot.x + TRASH_SIZE/2 &&
+                        mouseY >= slot.y - TRASH_SIZE/2 &&
+                        mouseY <= slot.y + TRASH_SIZE/2
+        if (clicked) {
+            returnTrashToMap(trash, index);
         }
     });
 });
 
-// adiciona ao inventario quando carrega na tecla "e"
-
-window.addEventListener("keydown", (e) => {
-    if (exitPrompt) {
-        if (e.key === "Escape") {
-            closeExitPrompt();
-        }
-        if (e.key.toLowerCase() === "enter") {
-            handleExitPromptConfirm();
-        }
-        return;
-    }
-    if (e.key.toLowerCase() === "e" && hoverTrash) {
-        pickUpTrash();
-    }
-});
-
-export let hoverTrash = null;
-
-export function pickUpTrash() {
-    if (hoverTrash) {
-        playSound("../assets/sound/pickUpTrash.mp3");
-        inventoryItems.push(hoverTrash);
-        incrementStat('trashCollected');
-        console.log("Apanhou o lixo:", hoverTrash.name);
-        hoverTrash = null;
-        return true;
-    }
+function returnTrashToMap(trash, index) {
+    const pos = findSafeTrashPosition(trash);
+    trash.x = pos.x;
+    trash.y = pos.y;
+    inventoryItems.splice(index, 1);
+    console.log("Devolveu o lixo:", trash.name);
 }
 
+// ⬆️ RECOLHER LIXO COM TECLA "E"
+window.addEventListener("keydown", (e) => {
+    if (exitPrompt) {
+        
+    }
+    if (e.key.toLowerCase() === "e" && hoverTrash) pickUpTrash();
+});
+
+export function pickUpTrash() {
+    if (!hoverTrash) return false;
+
+    playSound("../assets/sound/pickUpTrash.mp3");
+    inventoryItems.push(hoverTrash);
+    incrementStat('trashCollected');
+    console.log("Apanhou o lixo:", hoverTrash.name);
+    hoverTrash = null;
+    return true;
+}
+
+// 🔎 HOVER LIXO
 function updateHover() {
     hoverTrash = null
 
     // verifica colisão com todos os trashes
-    trashes.forEach((trash) => {
+    trashes.forEach(trash => {
         if (!inventoryItems.includes(trash) && checkCollision(marcio, trash, 50)) {
             hoverTrash = trash;
         }
@@ -658,7 +632,13 @@ function updateHover() {
 
 }
 
+// ❌ EXIT PROMPT
 let exitPrompt = null;
+
+function handleExitPromptKey(e) {
+    if (e.key === "Escape") return closeExitPrompt();
+    if (e.key.toLowerCase() === "enter") return handleExitPromptConfirm();
+}
 
 function openExitPrompt({ target, title, message, confirmLabel, cancelLabel }) {
     exitPrompt = {
@@ -671,31 +651,22 @@ function openExitPrompt({ target, title, message, confirmLabel, cancelLabel }) {
     };
 }
 
-function closeExitPrompt() {
-    exitPrompt = null;
-}
+function closeExitPrompt() { exitPrompt = null; }
 
 function handleExitPromptClick(x, y) {
     if (!exitPrompt) return;
 
     const { confirm, cancel } = exitPrompt.buttons || {};
 
-    if (confirm && isPointInsideRect(x, y, confirm)) {
-        handleExitPromptConfirm();
-        return;
-    }
+    if (confirm && isPointInsideRect(x, y, confirm)) return handleExitPromptConfirm();
 
-    if (cancel && isPointInsideRect(x, y, cancel)) {
-        closeExitPrompt();
-    }
+    if (cancel && isPointInsideRect(x, y, cancel)) return closeExitPrompt();
 }
 
 function handleExitPromptConfirm() {
     if (!exitPrompt) return;
 
-    const target = exitPrompt.target;
-
-    if (target === 'menu') {
+    if (exitPrompt.target === 'menu') {
         closeExitPrompt();
         window.location.href = "/";
         return;
@@ -705,37 +676,11 @@ function handleExitPromptConfirm() {
 }
 
 function isPointInsideRect(x, y, rect) {
-    return (
-        x >= rect.x &&
-        x <= rect.x + rect.w &&
-        y >= rect.y &&
-        y <= rect.y + rect.h
-    );
+    return x >= rect.x && x <= rect.x + rect.w &&
+           y >= rect.y && y <= rect.y + rect.h
 }
 
-/* SLOTS */
-function createSlots() {
-    const numSlots = 9;
-    const slotSpacing = 110;
-    const slotY = canvas.height - 120;
-
-    const totalWidth = (numSlots - 1) * slotSpacing;
-    const startX = (canvas.width / 2) - (totalWidth / 2);
-
-    const slots = [];
-
-    for (let i = 0; i < numSlots; i++) {
-        slots.push({
-            x: startX + i * slotSpacing,
-            y: slotY
-        });
-    }
-
-    return slots;
-}
-
-let slots = createSlots();
-
+// 🔄 REDIMENSIONAMENTO
 window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -744,7 +689,6 @@ window.addEventListener('resize', () => {
     if (currentScene === "victory") {
         marcio.x = canvas.width / 2 - marcio.W / 2;
         marcio.y = canvas.height / 2 - marcio.frameH / 2;
-
         // limpar canvas e redesenhar só o Márcio
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         marcio.draw();
@@ -1118,33 +1062,3 @@ function render() {
     requestAnimationFrame(render);
 }
 
-//camara
-
-function camToggle() {
-    const camDisabled = new Image();
-    camDisabled.src = "../assets/images/NO CAMARA.svg";
-    // camDisabled.style.display = "none";
-
-    const camActive = new Image();
-    camActive.src = "../assets/images/CAMARA.svg";
-    camDisabled.style.display = "block";
-    camActive.classList.add("camara");
-    camDisabled.classList.add("camara");
-
-    document.body.appendChild(camActive);
-    document.body.appendChild(camDisabled);
-
-    camActive.addEventListener("click", () => {
-        camActive.style.display = "none";
-        camDisabled.style.display = "block";
-        turnCamOff();
-    });
-
-    camDisabled.addEventListener("click", () => {
-        camDisabled.style.display = "none";
-        camActive.style.display = "block";
-        turnCamOn();
-    });
-}
-
-camToggle();
