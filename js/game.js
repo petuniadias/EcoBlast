@@ -30,11 +30,12 @@ function loadImage(src) {
 // ========================================
 
 import { Marcio } from './marcio.js';
-import { canvas, ctx } from './main.js';
+import { canvas, ctx, playSound } from './main.js';
 import { getOutfitsReadyToUnlock, markOutfitUnlocked } from './outfits.js';
 import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
-import { playSound } from './sound.js';
 import { fadeOut } from './main.js';
+//planet status
+import { planetHealth, drawHealth, removeHealth } from './planet.js';
 
 let marcio = new Marcio(ctx, canvas); // intancia o márcio
 
@@ -244,48 +245,6 @@ exitBtn?.addEventListener('click', () => {
 });
 
 /* EXIT BTN (já registado acima, evitar duplicação) */
-
-// ========================================
-// 🌏 ESTADO DO PLANETA
-// ========================================
-
-let planetHealth = 100;
-const maxHealth = 100;
-
-const healthW = 220;
-const healthH = 25;
-
-const planetImg = new Image();
-planetImg.src = "/assets/images/PLANET_life.svg";
-
-function drawHealth() {
-    // posições da barra de vida
-    const x = canvas.width - healthW - planetImg.width - 40;
-    const y = 25;
-
-    ctx.fillStyle = "#00a6ffff";
-    ctx.fillRect(x, y, healthW, healthH);
-
-    const healthStatus = (planetHealth / maxHealth) * healthW;
-    ctx.fillStyle = "red";
-    ctx.fillRect(x, y, healthStatus, healthH);
-
-    ctx.strokeStyle = "#2b3fff";
-    ctx.lineWidth = 5;
-    ctx.strokeRect(x, y, healthW, healthH);
-
-    ctx.drawImage(planetImg, canvas.width - planetImg.width - 20, y, planetImg.width, planetImg.height);
-
-    planetHealth -= 50 / 1000;
-    // para não passar de zero
-    planetHealth = Math.max(0, planetHealth);
-}
-
-function removeHealth(amount)  {
-    if (!checkGameFinished()) {
-        planetHealth -= amount;
-    }
-}
 
 // ========================================
 // 🖼️ CENAS
@@ -1098,7 +1057,7 @@ export function startGame() {
 
 }
 
-function checkGameFinished() {
+export function checkGameFinished() {
     if (planetHealth === 0) {
         console.log("😔 Perdeste! Não conseguiste salvar o planeta a tempo...");
         showGameOver();
@@ -1189,5 +1148,3 @@ function camToggle() {
 }
 
 camToggle();
-
-

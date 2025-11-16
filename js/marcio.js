@@ -1,6 +1,6 @@
 import { DEFAULT_OUTFIT_ID, getOutfitById } from './outfits.js';
 import { getTreeZones, rectIntersectsAnyZone } from './zones.js';
-import { playSound } from './sound.js';
+import { playSound } from './main.js';
 
 // objeto para definir posições
 const SPRITE_PARTS = {
