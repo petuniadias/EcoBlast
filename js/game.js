@@ -700,29 +700,14 @@ window.addEventListener('resize', () => {
 // ========================================
 
 const bins = [
-    {
-        bin: "green",
-        image: "../assets/images/ecopontos/ECOPONTO VERDE.svg",
-        x: - 300,
-        y: canvas.height / 2,
-        img: null
-    },
-    {
-        bin: "yellow",
-        image: "../assets/images/ecopontos/ECOPONTO AMARELO.svg",
-        x: 0,
-        y: canvas.height / 2,
-        img: null
-    },
-    {
-        bin: "blue",
-        image: "../assets/images/ecopontos/ECOPONTO AZUL.svg",
-        x: 300,
-        y: canvas.height / 2,
-        img: null
-    }
-
+    { bin: "green", image: "../assets/images/ecopontos/ECOPONTO VERDE.svg", x: - 300, y: canvas.height / 2, img: null },
+    { bin: "yellow", image: "../assets/images/ecopontos/ECOPONTO AMARELO.svg", x: 0, y: canvas.height / 2, img: null },
+    { bin: "blue", image: "../assets/images/ecopontos/ECOPONTO AZUL.svg", x: 300, y: canvas.height / 2, img: null }
 ];
+
+// ========================================
+// 🖼️ DESENHAR ECOPONTOS
+// ========================================
 
 function drawBin() {
     bins.forEach(bin => {
@@ -736,20 +721,18 @@ function drawBin() {
             );
         }
     });
-
 }
 
-/* DRAG & DROP */
-
+// ========================================
+// 🖱️ DRAG & DROP
+// ========================================
 let dragItem = null;
 let dragIndex = null;
 let offsetX = 0;
 let offsetY = 0;
 
 canvas.addEventListener('mousedown', (e) => {
-    if (exitPrompt) return;
-    if (currentScene !== "ecopontos") return;
-
+    if (exitPrompt || currentScene !== "ecopontos") return;
     const mouseX = e.clientX;
     const mouseY = e.clientY;
 
@@ -764,72 +747,49 @@ canvas.addEventListener('mousedown', (e) => {
         ) {
             dragItem = trash;
             dragIndex = index;
-
             dragItem.x = slot.x - TRASH_SIZE / 2;
             dragItem.y = slot.y - TRASH_SIZE / 2;
-
             offsetX = TRASH_SIZE / 2;
             offsetY = TRASH_SIZE / 2;
-
-            if (exitPrompt) return;
-            // retira o item do inventário
             inventoryItems.splice(index, 1);
         }
     });
 });
 
-
 canvas.addEventListener('mousemove', (e) => {
     if (currentScene !== "ecopontos" || !dragItem) return;
-
-    const mouseX = e.clientX;
-    const mouseY = e.clientY;
-
-    dragItem.x = mouseX - offsetX;
-    dragItem.y = mouseY - offsetY;
+    dragItem.x = e.clientX - offsetX;
+    dragItem.y = e.clientY - offsetY;
 });
 
 canvas.addEventListener('mouseup', (e) => {
-    if (exitPrompt) return;
-    if (currentScene !== "ecopontos" || !dragItem) return;
+    if (exitPrompt || currentScene !== "ecopontos" || !dragItem) return;
 
     const mouseX = e.clientX;
     const mouseY = e.clientY;
 
-    // verificar se soltou o lixo em cima de algum ecoponto
+    // verificar se soltou no ecoponto correto
     const bin = bins.find(b => {
         const binX = canvas.width / 2 + b.x - b.width / 2;
         const binY = b.y - b.height / 2;
-        return (
-            mouseX >= binX &&
-            mouseX <= binX + b.width &&
-            mouseY >= binY &&
-            mouseY <= binY + b.height
-        );
+        return mouseX >= binX && mouseX <= binX + b.width && mouseY >= binY && mouseY <= binY + b.height;
     });
 
     if (bin) {
         if (dragItem.bin === bin.bin) {
             playSound("../assets/sound/correct.wav");
-            console.log(`✅ Correto! ${dragItem.name} foi colocado no ecoponto ${bin.bin}`);
-            // Estatísticas + remoção
             incrementStat('trashSortedCorrect');
-            const idx = inventoryItems.indexOf(dragItem);
-            if (idx > -1) inventoryItems.splice(idx, 1);
             // Remove do mapa totalmente
             const trashIndex = trashes.indexOf(dragItem);
             if (trashIndex > -1) trashes.splice(trashIndex, 1);
         } else {
             playSound("../assets/sound/incorrect.wav");
-            console.log(`❌ Errado! ${dragItem.name} não pertence ao ecoponto ${bin.bin}`);
             incrementStat('trashSortedWrong');
             removeHealth(10);
             // devolve ao inventário na posição original
             inventoryItems.splice(dragIndex, 0, dragItem);
-            if (slots[dragIndex]) {
-                dragItem.x = slots[dragIndex].x - TRASH_SIZE / 2;
-                dragItem.y = slots[dragIndex].y - TRASH_SIZE / 2;
-            }
+            dragItem.x = slots[dragIndex].x - TRASH_SIZE / 2;
+            dragItem.y = slots[dragIndex].y - TRASH_SIZE / 2;
         }
     } else {
         // não largou em ecoponto, volta ao inventário
@@ -840,27 +800,23 @@ canvas.addEventListener('mouseup', (e) => {
     dragIndex = null;
 });
 
-// desenha o item ao movê-lo
+// ========================================
+// 🖼️ DESENHAR ITEM ARRASTADO
+// ========================================
+
 function drawdragItem() {
     if (dragItem && dragItem.img && dragItem.img.complete) {
-        
-        ctx.drawImage(
-            dragItem.img,
-            dragItem.x,
-            dragItem.y,
-            TRASH_SIZE,
-            TRASH_SIZE
-        );
+        ctx.drawImage( dragItem.img, dragItem.x, dragItem.y, TRASH_SIZE, TRASH_SIZE );
     }
 }
 
-// exit prompt -- verificar se 
-// o utilizador quer sair do jogo
+// ========================================
+// ❌ EXIT PROMPT
+// ========================================
 function drawExitPrompt() {
     if (!exitPrompt) return;
 
     ctx.save();
-
     ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -872,7 +828,6 @@ function drawExitPrompt() {
 
     ctx.fillStyle = '#0f1324';
     ctx.fillRect(panelX, panelY, panelWidth, panelHeight);
-
     ctx.strokeStyle = '#2b3fff';
     ctx.lineWidth = 6;
     ctx.strokeRect(panelX, panelY, panelWidth, panelHeight);
@@ -883,13 +838,10 @@ function drawExitPrompt() {
     ctx.textBaseline = 'middle';
     ctx.fillText(exitPrompt.title, centerX, panelY + 70);
 
-    ctx.font = '16px "Press Start 2P", monospace';
     if (exitPrompt.message) {
-        const maxMessageWidth = panelWidth - 100;
-        const messageLines = wrapText(ctx, exitPrompt.message, maxMessageWidth);
-        messageLines.forEach((line, index) => {
-            ctx.fillText(line, centerX, panelY + 120 + index * 26);
-        });
+        const lines = wrapText(ctx, exitPrompt.message, planelWidth - 100);
+        ctx.font = '16px "Press Start 2P", monospace';
+        lines.forEach((line, index) => ctx.fillText(line, centerX, panelY + 120 + index * 26));
     }
 
     const buttonWidth = 200;
@@ -897,15 +849,12 @@ function drawExitPrompt() {
     const buttonY = panelY + panelHeight - buttonHeight - 48;
     const spacing = 40;
 
-    const confirmX = centerX - buttonWidth - spacing / 2;
-    const cancelX = centerX + spacing / 2;
-
-    drawPromptButton(confirmX, buttonY, buttonWidth, buttonHeight, exitPrompt.confirmLabel, true);
-    drawPromptButton(cancelX, buttonY, buttonWidth, buttonHeight, exitPrompt.cancelLabel, false);
+    drawPromptButton(centerX - buttonWidth - spacing / 2, buttonY, buttonWidth, buttonHeight, exitPrompt.confirmLabel, true);
+    drawPromptButton(centerX + spacing / 2, buttonY, buttonWidth, buttonHeight, exitPrompt.cancelLabel, false);
 
     exitPrompt.buttons = {
-        confirm: { x: confirmX, y: buttonY, w: buttonWidth, h: buttonHeight },
-        cancel: { x: cancelX, y: buttonY, w: buttonWidth, h: buttonHeight }
+        confirm: { x: centerX - buttonWidth - spacing / 2, y: buttonY, w: buttonWidth, h: buttonHeight },
+        cancel: { x: centerX + spacing / 2, y: buttonY, w: buttonWidth, h: buttonHeight }
     };
 
     ctx.restore();
@@ -913,35 +862,33 @@ function drawExitPrompt() {
 
 function drawPromptButton(x, y, width, height, label, primary) {
     ctx.save();
-
-    ctx.fillStyle = primary ? '#ff2e2e' : '#1c274a';
+    ctx.fillStyle = primary ? '#ff2e2e' : '#6b8dfdff';
     ctx.fillRect(x, y, width, height);
-
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 4;
     ctx.strokeRect(x, y, width, height);
-
     ctx.fillStyle = '#ffffff';
     ctx.font = '16px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, x + width / 2, y + height / 2);
-
     ctx.restore();
 }
 
-function wrapText(context, text, maxWidth) {
-    if (!text) return [];
+// ========================================
+// 📝 QUEBRA DE LINHA
+// ========================================
 
+function wrapText(ctx, text, maxWidth) {
+    if (!text) return [];
     const words = text.split(' ');
     const lines = [];
     let currentLine = '';
 
     words.forEach((word) => {
         const testLine = currentLine ? `${currentLine} ${word}` : word;
-        if (context.measureText(testLine).width <= maxWidth) {
-            currentLine = testLine;
-        } else {
+        if (ctx.measureText(testLine).width <= maxWidth) currentLine = testLine;
+        else {
             if (currentLine) lines.push(currentLine);
             currentLine = word;
         }
