@@ -344,20 +344,56 @@ function showGameOver() {
     setTimeout(() => window.location.href = "/", 10000);
 }
 
+const planetImg = new Image();
+planetImg.src = "../assets/images/PLANET.svg";
+
+const deadPlanet = new Image();
+deadPlanet.src = "../assets/images/PLANET_dead.svg";
+
+let animationId;
+let planetX, planetY;
+let targetX, targetY;
+
 function drawGameOver() {
-    ctx.fillStyle = "white";
-    ctx.font = "bold 20px 'Press Start 2P'";
-    ctx.textAlign = "center";
-    ctx.fillText("YOU DIDN'T SAVE THE PLANET IN TIME...", canvas.width / 2, canvas.height / 2);
+    planetX = canvas.width - planetImg.width;
+    planetY = 0;
+
+    targetX = canvas.width / 2 - planetImg.width / 2;
+    targetY = canvas.height / 2 - planetImg.height / 2 - 50;
+
+    function animPlanet() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "white";
+        ctx.font = "bold 20px 'Press Start 2P'";
+        ctx.textAlign = "center";
+        ctx.fillText("YOU DIDN'T SAVE THE PLANET IN TIME...", canvas.width / 2, canvas.height / 2 + 100);
+
+        ctx.save();
+        ctx.translate(planetX, planetY);
+        ctx.drawImage(planetImg, 0, 0, planetImg.width, planetImg.height);
+        ctx.restore();
+
+        const speed = 0.02;
+        planetX += (targetX - planetX) * speed;
+        planetY += (targetY - planetY) * speed;
+
+        animationId = requestAnimationFrame(animPlanet);
+    }
+
+    if (planetImg.complete) {
+        animPlanet();
+    }
 
     setTimeout(() => {
+        cancelAnimationFrame(animationId);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(deadPlanet, canvas.width / 2 - deadPlanet.width / 2, canvas.height / 2 - deadPlanet.height / 2 - 50, deadPlanet.width, deadPlanet.height);
         ctx.fillStyle = "red";
         ctx.font = "bold 60px 'Press Start 2P'";
         ctx.textAlign = "center";
-        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
+        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 + 160);
     }, 5000);
-
 }
 
 // Event listeners
